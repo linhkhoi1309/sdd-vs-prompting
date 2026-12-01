@@ -21,3 +21,9 @@ Tool: Claude Code, checked against the GitHub releases, READMEs, docs folders, P
 Asked for: current versions and command names for Spec Kit and OpenSpec.
 Changed: our plan said Spec Kit commands are `/speckit.specify` etc. The v1.4.5 docs say that in Claude Code they are **skills** invoked as `/speckit-specify`, there is a new `/speckit-converge` step, and `specify init` now takes `--integration claude` (no longer `--ai`). OpenSpec 2.x renamed its commands to `/openspec-propose` / `/openspec-apply-change` (1.x used `/opsx:*`), and it needs Node ≥ 22.20.0, newer than the 22.17.1 on Khoi's laptop. The OpenSpec installed globally on that laptop was 0.15.0, so the harness pins 2.2.0 through `npx`.
 Rejected: relying on the assistant's remembered command names; every one now comes from the docs at a pinned version.
+
+## 2026-12-01 — grading bug caught by CI
+Tool: Claude Code (Claude Opus 5.5).
+Asked for: push the scaffold and make CI re-run the self-test on Linux, macOS and Windows.
+Changed: the grader it wrote ran `git apply` in a folder *inside* our repo. There, git resolves patch paths against the repo root and silently skips every file, so every patch "applied" but changed nothing, and a broken patch scored 4/4. It passed on Khoi's laptop only because the self-test ran before `git init`. CI failed on all 3 OSes (`only the 404 test fails: got [4,4]`). Fix: each grade folder gets its own `git init`, and the self-test now also checks that the patched file really changed.
+Rejected: nothing; without CI this would have scored every run 100%.

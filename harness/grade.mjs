@@ -48,6 +48,9 @@ export function grade(feature, patchFile, id) {
   let applied = true;
   let applyError = null;
   if (patchFile && fs.statSync(patchFile).size > 0) {
+    // The grade dir lives inside this repo. Without its own .git, `git apply` would resolve the patch's paths
+    // against the repo root and silently skip every file (caught by CI on 2026-12-01).
+    git(dir, ['init', '-q']);
     const res = git(dir, ['apply', '--whitespace=nowarn', ...APPLY_EXCLUDES.map((e) => `--exclude=${e}`), patchFile], { allowFail: true });
     if (res.code !== 0) {
       applied = false;

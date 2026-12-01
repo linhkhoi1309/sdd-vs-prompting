@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { grade, patchStats } from './grade.mjs';
-import { STARTER, commitBaseline, copyDir, diffSinceBaseline } from './lib.mjs';
+import { STARTER, TMP, commitBaseline, copyDir, diffSinceBaseline } from './lib.mjs';
 
 let failures = 0;
 function expect(label, actual, expected) {
@@ -39,6 +39,7 @@ const broken = makePatch('break404', (dir) => {
 });
 const g2 = grade('selftest', broken, 'selftest-break404');
 expect('patch with a spec file applies', g2.applied, true);
+expect('the patch really changed the graded code', fs.readFileSync(path.join(TMP, 'grade', 'selftest-break404', 'src', 'routes', 'events.ts'), 'utf8').includes("'missing'"), true);
 expect('only the 404 test fails', [g2.passed, g2.total], [3, 4]);
 expect('spec lines counted as spec, code lines as code', (({ specLines, codeLines }) => [specLines, codeLines])(patchStats(fs.readFileSync(broken, 'utf8'))), [4, 1]);
 
