@@ -1,0 +1,56 @@
+// Checks the measuring pipeline itself, without any agent:
+//   1. the bare starter passes the selftest suite (4/4);
+//   2. a patch that breaks one behaviour and adds a spec file applies, fails exactly that test,
+//      and its spec lines are counted as spec, not code;
+//   3. a patch that breaks compilation scores 0, not "no tests".
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { grade, patchStats } from './grade.mjs';
+import { STARTER, commitBaseline, copyDir, diffSinceBaseline } from './lib.mjs';
+
+let failures = 0;
+function expect(label, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}: got ${JSON.stringify(actual)}${ok ? '' : `, expected ${JSON.stringify(expected)}`}`);
+  if (!ok) failures++;
+}
+
+function makePatch(name, edit) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `sdd-selftest-${name}-`));
+  copyDir(STARTER, dir);
+  commitBaseline(dir);
+  edit(dir);
+  const file = path.join(dir, '..', `${path.basename(dir)}.diff`);
+  fs.writeFileSync(file, diffSinceBaseline(dir));
+  return file;
+}
+
+// 1
+const bare = grade('selftest', null, 'selftest-bare');
+expect('bare starter passes all selftest tests', [bare.passed, bare.total], [4, 4]);
+
+// 2
+const broken = makePatch('break404', (dir) => {
+  const f = path.join(dir, 'src', 'routes', 'events.ts');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace("'not_found', `Event", "'missing', `Event"));
+  fs.mkdirSync(path.join(dir, '.specify', 'memory'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.specify', 'memory', 'constitution.md'), '# Constitution\n\nline 1\nline 2\n');
+});
+const g2 = grade('selftest', broken, 'selftest-break404');
+expect('patch with a spec file applies', g2.applied, true);
+expect('only the 404 test fails', [g2.passed, g2.total], [3, 4]);
+expect('spec lines counted as spec, code lines as code', (({ specLines, codeLines }) => [specLines, codeLines])(patchStats(fs.readFileSync(broken, 'utf8'))), [4, 1]);
+
+// 3
+const noCompile = makePatch('syntax', (dir) => {
+  fs.appendFileSync(path.join(dir, 'src', 'app.ts'), '\nexport const = ;\n');
+});
+const g3 = grade('selftest', noCompile, 'selftest-syntax');
+expect('a patch that does not compile scores 0 of 4', [g3.passed, g3.total], [0, 4]);
+
+if (failures) {
+  console.error(`\n${failures} selftest check(s) failed.`);
+  process.exit(1);
+}
+console.log('\nSelftest OK: the grading pipeline works on this machine.');

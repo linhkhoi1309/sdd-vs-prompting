@@ -1,0 +1,25 @@
+{
+  "name": "sdd-vs-prompting",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Does writing the spec first beat prompting a coding agent directly? A re-runnable measurement.",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "measure": "node harness/measure.mjs",
+    "measure:check": "node harness/measure.mjs --check",
+    "measure:live": "node harness/run-agent.mjs",
+    "selftest": "node harness/selftest.mjs",
+    "workdir": "node harness/workdir.mjs",
+    "save-manual": "node harness/save-manual.mjs"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "supertest": "7.3.2",
+    "vitest": "5.1.2"
+  }
+}
