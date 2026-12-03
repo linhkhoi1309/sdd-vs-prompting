@@ -1,0 +1,47 @@
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..1880978 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -21,11 +21,40 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
++const bad = (m: string) => new HttpError(400, 'validation_error', m);
++
++function intParam(v: unknown, name: string, def: number, min: number, max: number) {
++  if (v === undefined) return def;
++  if (typeof v !== 'string' || !/^-?\d+$/.test(v)) throw bad(`${name} must be an integer`);
++  const n = Number(v);
++  if (n < min || n > max) throw bad(`${name} out of range`);
++  return n;
++}
++
++function dateParam(v: unknown, name: string) {
++  if (v === undefined) return undefined;
++  if (typeof v !== 'string' || Number.isNaN(Date.parse(v))) throw bad(`${name} must be an ISO 8601 date-time`);
++  return Date.parse(v);
++}
++
+ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++  router.get('/', (req, res) => {
++    const limit = intParam(req.query.limit, 'limit', 10, 1, 50);
++    const offset = intParam(req.query.offset, 'offset', 0, 0, Number.MAX_SAFE_INTEGER);
++    const q = req.query.q;
++    if (q !== undefined && (typeof q !== 'string' || q === '')) throw bad('q must be a non-empty string');
++    const from = dateParam(req.query.from, 'from');
++    const to = dateParam(req.query.to, 'to');
++    if (from !== undefined && to !== undefined && from > to) throw bad('from is later than to');
++    const matching = store.listEvents().filter((e) => {
++      const t = Date.parse(e.startsAt);
++      return (q === undefined || e.title.toLowerCase().includes((q as string).toLowerCase()))
++        && (from === undefined || t >= from)
++        && (to === undefined || t < to);
++    });
++    res.json({ data: matching.slice(offset, offset + limit), page: { limit, offset, total: matching.length } });
+   });
+ 
+   router.post('/', (req, res) => {

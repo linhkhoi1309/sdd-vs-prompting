@@ -27,7 +27,7 @@ Work dir ready: ${workDir}
 1. Open that folder in Kiro. Pick the pinned model. Start the stopwatch and note the credits shown.
 2. ${armName === 'kiro-spec'
     ? 'Start a new SPEC session and paste the text below. Accept requirements, design and tasks WITHOUT editing them; answer any question only by quoting the brief. Then run all tasks.'
-    : 'Start a new VIBE chat and paste the text below, followed by: "Implement this feature in this repository now."'}
+    : 'Start a new chat with NO workflow selected (the docs call it the Default agent; the CLI calls it vibe/default) and paste the text below, followed by: "Implement this feature in this repository now."'}
 3. Run "npm test" in the work dir. While it fails (max ${FIX_ROUND_CAP} rounds), paste exactly:
      npm test fails with:
      <the npm test output>

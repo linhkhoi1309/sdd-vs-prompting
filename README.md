@@ -13,7 +13,7 @@ Requirements: Node.js **≥ 22.20** (we used the version in `.nvmrc`), git.
 git clone https://github.com/linhkhoi1309/sdd-vs-prompting.git
 cd sdd-vs-prompting
 npm ci
-npm run selftest       # checks the grading pipeline itself (about 10 s)
+npm run selftest       # checks the grading pipeline and the hidden test suites (about 35 s)
 npm run measure        # re-grades every saved run and prints the tables
 ```
 

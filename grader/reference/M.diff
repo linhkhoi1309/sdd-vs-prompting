@@ -1,0 +1,153 @@
+diff --git a/src/app.ts b/src/app.ts
+index 3b91a38..866e08f 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,6 +1,6 @@
+ import express from 'express';
+ import { errorHandler, notFoundHandler } from './errors';
+-import { eventsRouter } from './routes/events';
++import { bookingRouters } from './routes/events';
+ import { Store } from './store';
+ 
+ export interface AppOptions {
+@@ -11,10 +11,12 @@ export interface AppOptions {
+ export function createApp(options: AppOptions = {}) {
+   const now = options.now ?? (() => new Date());
+   const store = new Store();
++  const routers = bookingRouters({ store, now });
+ 
+   const app = express();
+   app.use(express.json());
+-  app.use('/events', eventsRouter({ store, now }));
++  app.use('/events', routers.events);
++  app.use('/bookings', routers.bookings);
+   app.use(notFoundHandler);
+   app.use(errorHandler);
+   return app;
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..d409d91 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -1,12 +1,23 @@
+ import { Router } from 'express';
+ import { HttpError } from '../errors';
+-import type { Store } from '../store';
++import type { Event, Store } from '../store';
+ 
+ export interface Deps {
+   store: Store;
+   now: () => Date;
+ }
+ 
++interface Booking {
++  id: string;
++  eventId: string;
++  name: string;
++  email: string;
++  status: 'confirmed' | 'waitlisted' | 'cancelled';
++  waitlistPosition: number | null;
++  createdAt: string;
++  refundPercent?: number;
++}
++
+ function validateEventInput(body: unknown) {
+   const b = (body ?? {}) as Record<string, unknown>;
+   const problems: string[] = [];
+@@ -21,23 +32,85 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
+-export function eventsRouter({ store, now }: Deps): Router {
+-  const router = Router();
++/** Builds both routers over one shared booking state. */
++export function bookingRouters({ store, now }: Deps) {
++  const bookings = new Map<string, Booking>();
++  let nextId = 1;
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
+-  });
++  const forEvent = (eventId: string) => [...bookings.values()].filter((b) => b.eventId === eventId);
++  const confirmed = (eventId: string) => forEvent(eventId).filter((b) => b.status === 'confirmed');
++  const waitlist = (eventId: string) =>
++    forEvent(eventId).filter((b) => b.status === 'waitlisted').sort((a, b) => a.waitlistPosition! - b.waitlistPosition!);
++  const withCounts = (e: Event) => ({ ...e, seatsLeft: e.capacity - confirmed(e.id).length, waitlistLength: waitlist(e.id).length });
++  const getEvent = (id: string) => {
++    const e = store.getEvent(id);
++    if (!e) throw new HttpError(404, 'not_found', `Event ${id} not found`);
++    return e;
++  };
++  const started = (e: Event) => now().getTime() >= Date.parse(e.startsAt);
+ 
+-  router.post('/', (req, res) => {
++  const events = Router();
++  events.get('/', (_req, res) => {
++    res.json({ data: store.listEvents().map(withCounts) });
++  });
++  events.post('/', (req, res) => {
+     const event = store.createEvent(validateEventInput(req.body), now());
+-    res.status(201).json({ data: event });
++    res.status(201).json({ data: withCounts(event) });
++  });
++  events.get('/:id', (req, res) => {
++    res.json({ data: withCounts(getEvent(req.params.id)) });
++  });
++  events.get('/:id/bookings', (req, res) => {
++    const e = getEvent(req.params.id);
++    res.json({ data: [...confirmed(e.id), ...waitlist(e.id)] });
++  });
++  events.post('/:id/bookings', (req, res) => {
++    const e = getEvent(req.params.id);
++    const b = (req.body ?? {}) as Record<string, unknown>;
++    if (typeof b.name !== 'string' || b.name.trim() === '') throw new HttpError(400, 'validation_error', 'name must be non-empty');
++    if (typeof b.email !== 'string' || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) throw new HttpError(400, 'validation_error', 'email is invalid');
++    if (started(e)) throw new HttpError(409, 'event_started', 'event has started');
++    const email = b.email;
++    if (forEvent(e.id).some((x) => x.status !== 'cancelled' && x.email.toLowerCase() === email.toLowerCase())) {
++      throw new HttpError(409, 'duplicate_booking', 'already booked');
++    }
++    const full = confirmed(e.id).length >= e.capacity;
++    const booking: Booking = {
++      id: String(nextId++),
++      eventId: e.id,
++      name: b.name,
++      email,
++      status: full ? 'waitlisted' : 'confirmed',
++      waitlistPosition: full ? waitlist(e.id).length + 1 : null,
++      createdAt: now().toISOString(),
++    };
++    bookings.set(booking.id, booking);
++    res.status(201).json({ data: booking });
+   });
+ 
+-  router.get('/:id', (req, res) => {
+-    const event = store.getEvent(req.params.id);
+-    if (!event) throw new HttpError(404, 'not_found', `Event ${req.params.id} not found`);
+-    res.json({ data: event });
++  const bookingsRouter = Router();
++  bookingsRouter.delete('/:bookingId', (req, res) => {
++    const b = bookings.get(req.params.bookingId);
++    if (!b) throw new HttpError(404, 'not_found', 'booking not found');
++    if (b.status === 'cancelled') throw new HttpError(409, 'already_cancelled', 'already cancelled');
++    const e = getEvent(b.eventId);
++    if (started(e)) throw new HttpError(409, 'event_started', 'event has started');
++    const hours = (Date.parse(e.startsAt) - now().getTime()) / 3_600_000;
++    const wasConfirmed = b.status === 'confirmed';
++    const oldPos = b.waitlistPosition;
++    b.refundPercent = !wasConfirmed ? 0 : hours >= 48 ? 100 : hours >= 24 ? 50 : 0;
++    b.status = 'cancelled';
++    b.waitlistPosition = null;
++    const queue = waitlist(e.id);
++    if (wasConfirmed && queue.length) {
++      queue[0].status = 'confirmed';
++      queue[0].waitlistPosition = null;
++      for (const w of queue.slice(1)) w.waitlistPosition = w.waitlistPosition! - 1;
++    } else if (!wasConfirmed) {
++      for (const w of queue) if (w.waitlistPosition! > oldPos!) w.waitlistPosition = w.waitlistPosition! - 1;
++    }
++    res.json({ data: b });
+   });
+ 
+-  return router;
++  return { events, bookings: bookingsRouter };
+ }

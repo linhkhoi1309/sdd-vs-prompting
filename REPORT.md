@@ -14,6 +14,8 @@ On the same feature, in the same starter app, does writing the spec first (Spec 
 
 TODO: machine table (from `meta.json` → `machine`), model id, tool versions, starter commit.
 
+**Tests.** Public tests given to every agent: 5 for S, 5 for M (`public-tests/`). Hidden acceptance tests, never shown to an agent: **29 for S, 36 for M** (`grader/`), each traced to a sentence of the brief. A reference solution written by us passes 29/29 and 36/36; the bare starter passes 5/29 and 4/36 (checks that existing endpoints still work), so that is the floor of the scale. `npm run selftest` re-checks both (`grader/README.md`).
+
 **Held fixed inside each family:** model; machine; starter commit; brief text (`briefs/*.md`, byte-identical); public tests; fix-round message and cap (3); no-new-dependencies rule; "nobody answers questions" rule (in the brief, so it applies to every arm); interleaved run order.
 **The only change:** the workflow (no spec vs spec-first tool).
 
@@ -48,5 +50,10 @@ Read on 2026-12-01 unless noted.
 | `openspec init` flags `--tools`, `--scope`, `--no-animation` | `npx @fission-ai/openspec@2.2.0 init --help` |
 | Claude Code version used: 2.1.289; flags `-p`, `--output-format`, `--model`, `--resume`, `--permission-mode` | `claude --version`, `claude --help` |
 | Node.js 22 "Jod" latest v22.23.5 (2026-11-11) | https://nodejs.org/dist/index.json |
-| TODO: Kiro version, Vibe vs Spec modes, models offered, free-tier credits | https://kiro.dev/docs/ , https://kiro.dev/pricing/ |
-| TODO: Claude Pro usage limits | Anthropic Help Center |
+| Kiro IDE latest version 1.6.32, dated 2026-12-02; Kiro CLI 3.8.1, dated 2026-12-01 (read 2026-12-03) | https://kiro.dev/changelog/ |
+| Kiro Free plan: $0, 50 credits/month, "includes access to open weight models and Claude Sonnet 4.5, with limits"; Pro $20 / 1,000 credits; first upgrade to Pro adds 500 trial credits usable within 12 months (read 2026-12-03) | https://kiro.dev/pricing/ |
+| Kiro models: of the Claude Sonnet models, only Sonnet 4.5 (and the end-of-life Sonnet 4.0) is offered on the Free plan; Sonnet 4.6, 5 and 5.5 need a paid plan; Sonnet models cost 1.3× credits (read 2026-12-03) | https://kiro.dev/docs/models/ |
+| Kiro chat: without a workflow the session uses the **Default** agent; the **Spec** workflow "generates requirements, design, and tasks". The docs do not name a "Vibe" mode; the CLI says "`vibe` is an alias of `default`" (read 2026-12-03) | https://kiro.dev/docs/ide/chat/ ; https://kiro.dev/docs/cli/headless/ |
+| Kiro specs: "Every spec generates three key files": `requirements.md` (or `bugfix.md`), `design.md`, `tasks.md`. The page does not give the folder; we observe it in the pilot (read 2026-12-03) | https://kiro.dev/docs/specs/ |
+| Kiro has an official CLI with a headless mode (`kiro-cli chat --v3 --no-interactive --mode spec ...`); "No mid-session user input is possible"; API-key login for headless use needs Pro or higher. We drive Kiro by hand in the IDE because we use the Free plan (read 2026-12-03) | https://kiro.dev/docs/cli/ ; https://kiro.dev/docs/cli/headless/ |
+| Claude Pro: "a five-hour session limit and a weekly limit"; "These limits are shared across Claude and Claude Code" (page dated 2026-10-30, read 2026-12-03) | https://support.claude.com/en/articles/11145838-using-claude-code-with-your-pro-or-max-plan |
