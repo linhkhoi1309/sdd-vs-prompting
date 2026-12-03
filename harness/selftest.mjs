@@ -2,12 +2,13 @@
 //   1. the bare starter passes the selftest suite (4/4);
 //   2. a patch that breaks one behaviour and adds a spec file applies, fails exactly that test,
 //      and its spec lines are counted as spec, not code;
-//   3. a patch that breaks compilation scores 0, not "no tests".
+//   3. a patch that breaks compilation scores 0, not "no tests";
+//   4. for S and M, a reference solution passes every hidden test and the bare starter only the floor.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { grade, patchStats } from './grade.mjs';
-import { STARTER, TMP, commitBaseline, copyDir, diffSinceBaseline } from './lib.mjs';
+import { GRADER, STARTER, TMP, commitBaseline, copyDir, diffSinceBaseline } from './lib.mjs';
 
 let failures = 0;
 function expect(label, actual, expected) {
@@ -49,6 +50,17 @@ const noCompile = makePatch('syntax', (dir) => {
 });
 const g3 = grade('selftest', noCompile, 'selftest-syntax');
 expect('a patch that does not compile scores 0 of 4', [g3.passed, g3.total], [0, 4]);
+
+// 4. The hidden suites are passable and test the new feature: a reference solution
+//    (grader/reference/<feature>.diff, written by us from the brief) passes every hidden test, and the bare
+//    starter passes only the "existing behaviour still works" checks (the floor every arm starts from).
+const FLOOR = { S: 5, M: 4 };
+for (const feature of ['S', 'M']) {
+  const ref = grade(feature, path.join(GRADER, 'reference', `${feature}.diff`), `selftest-${feature}-reference`);
+  expect(`${feature}: reference solution passes every hidden test`, [ref.applied, ref.passed, ref.total], [true, ref.total, ref.total]);
+  const floor = grade(feature, null, `selftest-${feature}-bare`);
+  expect(`${feature}: bare starter scores only the floor`, [floor.passed, floor.total], [FLOOR[feature], ref.total]);
+}
 
 if (failures) {
   console.error(`\n${failures} selftest check(s) failed.`);

@@ -27,3 +27,19 @@ Tool: Claude Code (Claude Opus 5.5).
 Asked for: push the scaffold and make CI re-run the self-test on Linux, macOS and Windows.
 Changed: the grader it wrote ran `git apply` in a folder *inside* our repo. There, git resolves patch paths against the repo root and silently skips every file, so every patch "applied" but changed nothing, and a broken patch scored 4/4. It passed on Khoi's laptop only because the self-test ran before `git init`. CI failed on all 3 OSes (`only the 404 test fails: got [4,4]`). Fix: each grade folder gets its own `git init`, and the self-test now also checks that the patched file really changed.
 Rejected: nothing; without CI this would have scored every run 100%.
+
+## 2026-12-03 — public tests, hidden acceptance tests, reference solutions (Bao's part)
+Tool: Claude Code (Claude Opus 5.5).
+Asked for: public tests (about 5 per feature) and hidden acceptance tests (20–30 per feature) written only from `briefs/S.md` and `briefs/M.md`, and a check that the hidden tests are fair.
+Kept: `public-tests/S|M` (5 each), `grader/S` (29 tests), `grader/M` (36 tests), each test with the brief sentence it checks in a comment. Also kept a reference solution per feature (`grader/reference/*.diff`) and a new self-test step: the reference must pass every hidden test (29/29, 36/36) and the bare starter must score only the floor (5/29, 4/36).
+Changed: `grader/README.md` said the bare starter must fail the hidden tests. Running the bare starter showed it passes 5 S tests and 4 M tests. These are the "existing endpoints still work" checks and the `404 not_found` checks, which the starter's catch-all route already answers. We kept them because the brief requires them, and we documented them as the floor instead of claiming 0.
+Rejected: testing behaviour the brief does not state, such as the booking id format, which error wins when two apply, and the error message text. A test like that would measure how the agent guessed, not what the brief specified.
+Caveat: the assistant drafted these tests. That cuts against the plan's aim of keeping hidden tests independent of the agents. Two things limit the risk: the tests were never in any agent's work folder, and both members must still read every test against the brief before the first real run.
+
+## 2026-12-03 — Kiro and Claude Pro facts checked against official pages
+Tool: Claude Code (Claude Opus 5.5), reading kiro.dev and support.claude.com. Links and the date read are in REPORT.md §7.
+Changed: our plan made three assumptions that the docs corrected.
+- The plan called the Kiro baseline "Vibe mode". The Kiro docs call it the **Default** agent, a chat with no workflow selected. "vibe" appears only as a CLI alias. The manual-run instructions in `harness/workdir.mjs` now use the docs' wording.
+- The plan said to check whether Kiro has a CLI. It does: `kiro-cli` has a headless spec mode. Headless login with an API key needs a paid plan, so on the Free plan we still drive Kiro by hand in the IDE.
+- The plan assumed any shared Sonnet model would work. The Free plan offers only Claude Sonnet 4.5 among the Sonnet models, and the Free plan has just 50 credits per month. So if both families must use the same model, it has to be Sonnet 4.5, and 10 M runs may not fit in 50 credits.
+Rejected: the folder `.kiro/specs/`, which both the plan and the assistant stated from memory. The specs page lists the three file names but not the folder. It stays unconfirmed until the first Kiro pilot shows it.
