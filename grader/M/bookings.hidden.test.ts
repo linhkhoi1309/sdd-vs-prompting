@@ -62,7 +62,9 @@ describe('M: booking', () => {
     const b = res.body.data as Booking;
     expect(b.id).toBeDefined();
     expect(String(b.eventId)).toBe(id);
-    expect(b).toMatchObject({ name: 'Ann', email: 'ann@example.com', status: 'confirmed', waitlistPosition: null, createdAt: T0 });
+    expect(b).toMatchObject({ name: 'Ann', email: 'ann@example.com', status: 'confirmed', waitlistPosition: null });
+    // the brief does not fix the createdAt format: any ISO string for the instant now() returned
+    expect(new Date(b.createdAt).toISOString()).toBe(T0);
   });
 
   // "confirmed if confirmed bookings < capacity, otherwise waitlisted"; "1-based place in the waitlist"
@@ -338,7 +340,8 @@ describe('M: cancellation', () => {
   // "404 not_found if the booking does not exist"
   it('returns 404 for an unknown booking', async () => {
     const { app } = setup();
-    const res = await cancel(app, 'no-such-booking');
+    // a numeric id, like the unknown-event tests: the brief does not say how a malformed id is answered
+    const res = await cancel(app, '999');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('not_found');
   });

@@ -43,3 +43,10 @@ Changed: our plan made three assumptions that the docs corrected.
 - The plan said to check whether Kiro has a CLI. It does: `kiro-cli` has a headless spec mode. Headless login with an API key needs a paid plan, so on the Free plan we still drive Kiro by hand in the IDE.
 - The plan assumed any shared Sonnet model would work. The Free plan offers only Claude Sonnet 4.5 among the Sonnet models, and the Free plan has just 50 credits per month. So if both families must use the same model, it has to be Sonnet 4.5, and 10 M runs may not fit in 50 credits.
 Rejected: the folder `.kiro/specs/`, which both the plan and the assistant stated from memory. The specs page lists the three file names but not the folder. It stays unconfirmed until the first Kiro pilot shows it.
+
+## 2026-12-03 — review of the hidden tests (Khoi's part), before the first real run
+Tool: Claude Code (Claude Opus 5.5), reading every hidden test against `briefs/S.md` and `briefs/M.md` while reviewing PR #1.
+Changed: two M tests checked something the brief does not state, the same kind of guess the PR set out to avoid.
+- The booking-shape test required `createdAt` to be exactly `2027-01-10T09:00:00.000Z`. The brief lists `createdAt` but not its format, so a correct ISO time without milliseconds would fail. It now checks that `createdAt` parses to the instant `now()` returned.
+- The unknown-booking test used the id `no-such-booking`. An agent that answers `400` to a non-numeric id would lose the point for a case the brief does not cover. It now uses `999`, like the unknown-event tests.
+Kept: the test counts (29 and 36) and the floor (5/29, 4/36); the reference solutions still pass every test.
