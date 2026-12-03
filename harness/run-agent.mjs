@@ -77,9 +77,12 @@ for (const { name, prompt } of arm.steps(brief)) {
   if (limitHit) break;
 }
 if (arm.converge && !limitHit) {
+  // Converge only appends tasks; the appended tasks are done by another implement pass, as the skill recommends.
   for (let i = 1; i <= arm.converge.cap; i++) {
     const step = claudeStep(`converge-${i}`, arm.converge.prompt);
-    if (limitHit || arm.converge.done.test(String(step.output.result ?? ''))) break;
+    if (limitHit || !arm.converge.appended.test(String(step.output.result ?? ''))) break;
+    claudeStep(`implement-${i + 1}`, arm.converge.implementPrompt);
+    if (limitHit) break;
   }
 }
 

@@ -50,3 +50,8 @@ Changed: two M tests checked something the brief does not state, the same kind o
 - The booking-shape test required `createdAt` to be exactly `2027-01-10T09:00:00.000Z`. The brief lists `createdAt` but not its format, so a correct ISO time without milliseconds would fail. It now checks that `createdAt` parses to the instant `now()` returned.
 - The unknown-booking test used the id `no-such-booking`. An agent that answers `400` to a non-numeric id would lose the point for a case the brief does not cover. It now uses `999`, like the unknown-event tests.
 Kept: the test counts (29 and 36) and the floor (5/29, 4/36); the reference solutions still pass every test.
+
+## 2026-12-03 — Claude Code pilots (feature M, one per arm, `claude-sonnet-5-5`)
+Tool: Claude Code (Claude Opus 5.5) ran the pilots with `npm run measure:live -- --pilot` and read the transcripts.
+Kept: the command names in `harness/arms.mjs`. Spec Kit 1.4.5 and OpenSpec 2.2.0 ran every step as written, and the transcripts confirm the model id was accepted.
+Changed: the Spec Kit converge loop. The harness repeated `/speckit-converge` until the reply matched `/converged/i`. The pilot transcript showed that converge never implements anything: it either reports `converged` or reports `tasks_appended`, adds tasks to `tasks.md` and recommends `/speckit-implement`. So the harness ran converge twice in a row, and the task it appended was never done. Also, `/converged/i` would match "not yet converged". The loop now runs converge; on `tasks_appended` it runs `/speckit-implement` and converges again, up to 2 passes; any other outcome stops it.

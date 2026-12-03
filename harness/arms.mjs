@@ -8,7 +8,10 @@
 export const SPECKIT_VERSION = '1.4.5';
 export const OPENSPEC_VERSION = '2.2.0';
 
-/** How many times /speckit-converge may be repeated before we stop (the tool says: repeat until "Converged"). */
+/**
+ * How many converge passes we allow. The speckit-converge skill reports one of two outcomes: `converged`
+ * (stop) or `tasks_appended` (it added tasks to tasks.md and recommends /speckit-implement to do them).
+ */
 export const SPECKIT_CONVERGE_CAP = 2;
 
 export const ARMS = {
@@ -30,9 +33,14 @@ export const ARMS = {
       { name: 'plan', prompt: '/speckit-plan Use the existing stack in this repository (Express 5, TypeScript, Vitest). Add no dependencies.' },
       { name: 'tasks', prompt: '/speckit-tasks' },
       { name: 'implement', prompt: '/speckit-implement' },
-      // converge steps are appended by run-agent.mjs until the result says "Converged" or the cap is hit
+      // run-agent.mjs then loops: converge; if it appended tasks, implement them; up to the cap
     ],
-    converge: { prompt: '/speckit-converge', done: /converged/i, cap: SPECKIT_CONVERGE_CAP },
+    converge: {
+      prompt: '/speckit-converge',
+      appended: /tasks_appended/i,
+      implementPrompt: '/speckit-implement',
+      cap: SPECKIT_CONVERGE_CAP,
+    },
   },
 
   'cc-openspec': {
