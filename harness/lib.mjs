@@ -21,6 +21,23 @@ export const FIX_ROUND_CAP = 3;
 export const FIX_MESSAGE = (output) =>
   `npm test fails with:\n\n${output}\n\nFix it. Do not edit the tests.`;
 
+/**
+ * Live runs only. On Windows an agent sometimes stops its own test server with `taskkill /F /IM node.exe`,
+ * which kills every node.exe, including the harness. Re-run this script under a renamed copy of node
+ * (.tmp/sdd-node.exe) that such a command cannot match. If the parent is killed, the copy keeps running and
+ * still saves the run. No effect on other systems, or when already running under the copy.
+ */
+export function surviveNodeTaskkill() {
+  if (process.platform !== 'win32' || path.basename(process.execPath).toLowerCase() !== 'node.exe') return;
+  const copy = path.join(TMP, 'sdd-node.exe');
+  fs.mkdirSync(TMP, { recursive: true });
+  if (!fs.existsSync(copy) || fs.statSync(copy).size !== fs.statSync(process.execPath).size) {
+    fs.copyFileSync(process.execPath, copy);
+  }
+  const res = spawnSync(copy, [...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' });
+  process.exit(res.status ?? 1);
+}
+
 /** Minimal --key value / --flag parser. */
 export function parseArgs(argv = process.argv.slice(2)) {
   const args = {};

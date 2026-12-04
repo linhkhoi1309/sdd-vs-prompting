@@ -55,6 +55,8 @@ The harness copies `starter/` plus the public tests to a folder **outside** this
 
 A run cut short by a usage limit is discarded and logged in `runs/DISCARDED.md`, never kept.
 
+On Windows, agents sometimes stop their test server with `taskkill /F /IM node.exe`, which kills every Node process, the harness included. So the live scripts re-run themselves under a renamed copy of Node (`.tmp/sdd-node.exe`) that this command cannot match. If your terminal returns early, the run carries on and still saves.
+
 ### Kiro runs (manual)
 
 ```bash
