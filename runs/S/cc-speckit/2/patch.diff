@@ -1,0 +1,1098 @@
+diff --git a/.specify/memory/constitution.md b/.specify/memory/constitution.md
+index a4670ff..4f0623c 100644
+--- a/.specify/memory/constitution.md
++++ b/.specify/memory/constitution.md
+@@ -1,50 +1,67 @@
+-# [PROJECT_NAME] Constitution
+-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
++<!--
++Sync Impact Report
++Version change: (unversioned template) → 1.0.0
++Modified principles: none renamed (all placeholders replaced with initial content)
++Added sections: Core Principles I–V, Stack and Style Constraints, Development Workflow, Governance
++Removed sections: none
++Deferred items: none
++-->
++# events-api Constitution
+ 
+ ## Core Principles
+ 
+-### [PRINCIPLE_1_NAME]
+-<!-- Example: I. Library-First -->
+-[PRINCIPLE_1_DESCRIPTION]
+-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
++### I. Follow the Existing Stack and Style
++New code MUST use the stack already in the repository: TypeScript (strict mode, ESM, `moduleResolution: bundler`),
++Express 5, Vitest, supertest, and tsx. New runtime dependencies MUST NOT be added unless the spec
++justifies them. New code MUST match its neighbors in naming, formatting, import style (extensionless
++relative imports, `import type` for types), and comment density. Rationale: a small codebase stays
++readable only if every change looks like it was written by the same hand.
+ 
+-### [PRINCIPLE_2_NAME]
+-<!-- Example: II. CLI Interface -->
+-[PRINCIPLE_2_DESCRIPTION]
+-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
++### II. Injected Clock
++All time-based logic MUST use the `now()` injected through `createApp({ now })`. Code MUST NOT call
++`new Date()` or `Date.now()` directly outside the default clock in `src/app.ts`. Rationale: tests
++inject a fixed clock, so time rules stay deterministic.
+ 
+-### [PRINCIPLE_3_NAME]
+-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
+-[PRINCIPLE_3_DESCRIPTION]
+-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
++### III. Consistent Response Envelope
++Every success response MUST be `{ "data": ... }`. Every error response MUST be
++`{ "error": { "code": string, "message": string } }`, produced by throwing `HttpError` and letting the
++handler in `src/errors.ts` respond. Error codes MUST be stable lowercase snake_case strings. Changes
++to existing response shapes are breaking and MUST be called out in the spec. Rationale: clients rely
++on one predictable contract.
+ 
+-### [PRINCIPLE_4_NAME]
+-<!-- Example: IV. Integration Testing -->
+-[PRINCIPLE_4_DESCRIPTION]
+-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
++### IV. Layered Structure, Per-App State
++Code MUST follow the existing layout: `src/app.ts` (composition), `src/routes/` (one router per
++resource, taking dependencies as arguments), `src/store.ts` (in-memory storage), `src/errors.ts`
++(errors). Request validation MUST happen in the route layer and MUST reject bad input with
++`validation_error`. State MUST live in a `Store` instance created per app, never in module-level
++globals. Rationale: per-app state keeps every test isolated and starting empty.
+ 
+-### [PRINCIPLE_5_NAME]
+-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
+-[PRINCIPLE_5_DESCRIPTION]
+-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
++### V. Test Every Behavior
++Every new or changed behavior MUST have Vitest + supertest tests in `tests/` that run against
++`createApp()`, covering success paths and each error code. `npm test` and `npm run typecheck` MUST
++pass before work is considered complete. Existing tests MUST NOT be weakened to make a change pass.
++Rationale: the API contract is only as trustworthy as its tests.
+ 
+-## [SECTION_2_NAME]
+-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
++## Stack and Style Constraints
+ 
+-[SECTION_2_CONTENT]
+-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
++- Data is in memory only; no database or persistence is introduced without an amended constitution.
++- Timestamps are ISO 8601 strings in UTC, normalized with `toISOString()`.
++- Source files use 2-space indentation, single quotes, semicolons, and trailing commas in
++  multi-line literals.
++- The README API table MUST be updated whenever an endpoint, parameter, or error code changes.
+ 
+-## [SECTION_3_NAME]
+-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
++## Development Workflow
+ 
+-[SECTION_3_CONTENT]
+-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
++- Changes are scoped to the feature spec; unrelated refactoring is out of scope.
++- Specs, plans, and tasks MUST be checked against this constitution before implementation.
++- Violations of a principle MUST be justified in the plan's complexity tracking.
+ 
+ ## Governance
+-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+ 
+-[GOVERNANCE_RULES]
+-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
++This constitution supersedes other practices. Amendments require a written change to this file,
++a version bump, and a Sync Impact Report. Versioning follows semantic versioning: MAJOR for
++removed or redefined principles, MINOR for added principles or materially expanded guidance, PATCH
++for clarifications. Plans and reviews MUST verify compliance with these principles, and the README
++serves as runtime guidance for code layout.
+ 
+-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
+-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
++**Version**: 1.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+diff --git a/README.md b/README.md
+index 4f03984..0a99442 100644
+--- a/README.md
++++ b/README.md
+@@ -10,17 +10,34 @@ npm start       # http://localhost:3000
+ 
+ ## API
+ 
+-Every success response is `{ "data": ... }`.
++Every success response is `{ "data": ... }`, except `GET /events`, which also has a `page` object (see below).
+ Every error response is `{ "error": { "code": string, "message": string } }`.
+ 
+ | Method | Path | Success | Errors |
+ |---|---|---|---|
+-| GET | `/events` | 200, events sorted by `startsAt` | |
++| GET | `/events` | 200, events sorted by `startsAt` then `id`, plus `page` | 400 `validation_error` |
+ | POST | `/events` | 201, the created event | 400 `validation_error`, 400 `invalid_json` |
+ | GET | `/events/:id` | 200, the event | 404 `not_found` |
+ 
+ Event: `{ id, title, startsAt, capacity, createdAt }`. Times are ISO 8601 strings in UTC.
+ 
++### `GET /events` query parameters
++
++All optional, each at most once. Filters combine with AND.
++
++| Parameter | Meaning | Default | Valid values |
++|---|---|---|---|
++| `limit` | Maximum number of events returned | 10 | integer 1–50 |
++| `offset` | Number of matching events to skip | 0 | integer ≥ 0 |
++| `q` | Keep events whose title contains this text, ignoring case | none | non-empty string |
++| `from` | Keep events with `startsAt` at or after this time | none | ISO 8601 date-time |
++| `to` | Keep events with `startsAt` strictly before this time | none | ISO 8601 date-time |
++
++Response: `{ "data": [ ...events ], "page": { "limit", "offset", "total" } }`, where `total` is the number of
++events matching the filters before `limit` and `offset` are applied. An `offset` past the end returns
++`data: []`. Any invalid parameter (including `from` later than `to`) returns 400 `validation_error`.
++URL-encode a `+` in a UTC offset as `%2B`.
++
+ ## Code layout
+ 
+ - `src/app.ts`: `createApp({ now })` builds the app. All time-based logic must use the injected `now()`, never `new Date()` directly.
+diff --git a/specs/001-event-list-pagination/checklists/requirements.md b/specs/001-event-list-pagination/checklists/requirements.md
+new file mode 100644
+index 0000000..0644be2
+--- /dev/null
++++ b/specs/001-event-list-pagination/checklists/requirements.md
+@@ -0,0 +1,34 @@
++# Specification Quality Checklist: Event List Pagination and Filtering
++
++**Purpose**: Validate specification completeness and quality before proceeding to planning
++**Created**: 2026-12-04
++**Feature**: [spec.md](../spec.md)
++
++## Content Quality
++
++- [x] No implementation details (languages, frameworks, APIs)
++- [x] Focused on user value and business needs
++- [x] Written for non-technical stakeholders
++- [x] All mandatory sections completed
++
++## Requirement Completeness
++
++- [x] No [NEEDS CLARIFICATION] markers remain
++- [x] Requirements are testable and unambiguous
++- [x] Success criteria are measurable
++- [x] Success criteria are technology-agnostic (no implementation details)
++- [x] All acceptance scenarios are defined
++- [x] Edge cases are identified
++- [x] Scope is clearly bounded
++- [x] Dependencies and assumptions identified
++
++## Feature Readiness
++
++- [x] All functional requirements have clear acceptance criteria
++- [x] User scenarios cover primary flows
++- [x] Feature meets measurable outcomes defined in Success Criteria
++- [x] No implementation details leak into specification
++
++## Notes
++
++- The brief is an API feature, so parameter names and the 400 `validation_error` code appear in the spec because they are the user-facing contract.
+diff --git a/specs/001-event-list-pagination/contracts/list-events.md b/specs/001-event-list-pagination/contracts/list-events.md
+new file mode 100644
+index 0000000..f266e53
+--- /dev/null
++++ b/specs/001-event-list-pagination/contracts/list-events.md
+@@ -0,0 +1,43 @@
++# Contract: `GET /events`
++
++## Request
++
++Query parameters, all optional. Each may appear at most once.
++
++| Parameter | Default | Valid values |
++|---|---|---|
++| `limit` | 10 | Integer 1–50 |
++| `offset` | 0 | Integer ≥ 0 |
++| `q` | none | Non-empty string; case-insensitive substring of the title |
++| `from` | none | ISO 8601 date-time; keeps `startsAt` at or after it |
++| `to` | none | ISO 8601 date-time; keeps `startsAt` strictly before it |
++
++Filters combine with AND. If both `from` and `to` are given, `from` must not be later than `to`.
++
++## Success: 200
++
++```json
++{
++  "data": [
++    { "id": "1", "title": "Meetup", "startsAt": "2027-02-01T18:00:00.000Z", "capacity": 30, "createdAt": "2027-01-10T09:00:00.000Z" }
++  ],
++  "page": { "limit": 10, "offset": 0, "total": 1 }
++}
++```
++
++- `data` is ordered by `startsAt`, then by numeric `id`.
++- `total` counts events matching the filters before `limit` and `offset` are applied.
++- An `offset` beyond the last match gives `data: []` with the correct `total`.
++
++## Error: 400
++
++```json
++{ "error": { "code": "validation_error", "message": "limit must be an integer from 1 to 50" } }
++```
++
++Returned for any invalid parameter: wrong type, out of range, repeated, empty `q`, unparseable date,
++or `from` later than `to`. The body has no `data` and no `page`.
++
++## Unchanged
++
++`POST /events`, `GET /events/:id`, and the 404 and `invalid_json` errors behave as in the README.
+diff --git a/specs/001-event-list-pagination/data-model.md b/specs/001-event-list-pagination/data-model.md
+new file mode 100644
+index 0000000..a694e56
+--- /dev/null
++++ b/specs/001-event-list-pagination/data-model.md
+@@ -0,0 +1,42 @@
++# Data Model: Event List Pagination and Filtering
++
++## Event (unchanged)
++
++| Field | Type | Notes |
++|---|---|---|
++| `id` | string | Numeric text; ties on `startsAt` sort by its numeric value |
++| `title` | string | Target of the `q` filter |
++| `startsAt` | string | ISO 8601 UTC; target of `from` and `to` |
++| `capacity` | integer | Not used by this feature |
++| `createdAt` | string | Not used by this feature |
++
++No stored fields are added or changed.
++
++## ListQuery (validated request parameters)
++
++| Field | Type | Default | Rule |
++|---|---|---|---|
++| `limit` | integer | 10 | Text of digits only, value 1–50 |
++| `offset` | integer | 0 | Text of digits only, value ≥ 0 |
++| `q` | string or absent | absent | Non-empty single string |
++| `from` | instant or absent | absent | Parseable date-time; inclusive lower bound |
++| `to` | instant or absent | absent | Parseable date-time; exclusive upper bound |
++
++Cross-field rule: if both `from` and `to` are present, `from` must not be later than `to`.
++
++Every parameter must be a single string value. Repeated or nested values are invalid.
++
++## PageInfo (response)
++
++| Field | Type | Meaning |
++|---|---|---|
++| `limit` | integer | The limit applied |
++| `offset` | integer | The offset applied |
++| `total` | integer | Events matching the filters, before `limit` and `offset` |
++
++## Processing order
++
++1. Filter by `q`, `from`, `to` (AND).
++2. Order by `startsAt`, then numeric `id`.
++3. `total` is the count after step 1.
++4. Slice from `offset` for `limit` items.
+diff --git a/specs/001-event-list-pagination/plan.md b/specs/001-event-list-pagination/plan.md
+new file mode 100644
+index 0000000..756c0a9
+--- /dev/null
++++ b/specs/001-event-list-pagination/plan.md
+@@ -0,0 +1,82 @@
++# Implementation Plan: Event List Pagination and Filtering
++
++**Branch**: `001-event-list-pagination` | **Date**: 2026-12-04 | **Spec**: [spec.md](spec.md)
++
++**Input**: Feature specification from `/specs/001-event-list-pagination/spec.md`
++
++## Summary
++
++`GET /events` gains optional `limit`, `offset`, `q`, `from` and `to` query parameters and returns
++`{ data, page: { limit, offset, total } }`. Query parsing and validation live in the events route
++layer and throw `HttpError(400, 'validation_error', ...)`. Filtering, ordering and slicing live in
++the in-memory `Store`. No new dependencies.
++
++## Technical Context
++
++**Language/Version**: TypeScript 7 (strict, ESM), Node
++
++**Primary Dependencies**: Express 5.3.0 (no additions)
++
++**Storage**: In-memory `Store`, one per app instance
++
++**Testing**: Vitest + supertest against `createApp({ now })`
++
++**Target Platform**: Node server (`npm start`)
++
++**Project Type**: web-service (single project)
++
++**Performance Goals**: N/A beyond a linear scan of the in-memory list per request
++
++**Constraints**: No new npm dependencies; existing files in `tests/` stay untouched; keep the `{ data }`
++and `{ error: { code, message } }` envelopes
++
++**Scale/Scope**: One endpoint changed, one store method added, one new test file, README update
++
++## Constitution Check
++
++*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
++
++| Principle | Status |
++|---|---|
++| I. Existing stack and style | Pass: only TypeScript/Express/Vitest, no new dependencies, same style |
++| II. Injected clock | Pass: the feature has no time-of-day logic; `from`/`to` compare against stored `startsAt`, never the current time |
++| III. Response envelope | Pass: errors go through `HttpError`; success keeps `data` and adds the `page` sibling the spec requires (a documented, additive change) |
++| IV. Layered structure | Pass: validation in `src/routes/events.ts`, filtering in `src/store.ts`, no globals |
++| V. Test every behavior | Pass: new `tests/list-query.test.ts` covers success and `validation_error` paths; README updated |
++
++Post-design re-check: still passes, no violations, so Complexity Tracking is empty.
++
++## Project Structure
++
++### Documentation (this feature)
++
++```text
++specs/001-event-list-pagination/
++├── plan.md
++├── research.md
++├── data-model.md
++├── quickstart.md
++├── contracts/
++│   └── list-events.md
++└── tasks.md             # created later by /speckit-tasks
++```
++
++### Source Code (repository root)
++
++```text
++src/
++├── routes/events.ts     # parse and validate query, build the response with `page`
++└── store.ts             # add a filtered, paged list method
++
++tests/
++└── list-query.test.ts   # new tests for this feature (existing test files are untouched)
++
++README.md                # document the new parameters and response
++```
++
++**Structure Decision**: Keep the existing single-project layout. No new modules are needed because
++the change fits the existing route and store layers.
++
++## Complexity Tracking
++
++No constitution violations; nothing to justify.
+diff --git a/specs/001-event-list-pagination/quickstart.md b/specs/001-event-list-pagination/quickstart.md
+new file mode 100644
+index 0000000..8b3ccd8
+--- /dev/null
++++ b/specs/001-event-list-pagination/quickstart.md
+@@ -0,0 +1,34 @@
++# Quickstart: Event List Pagination and Filtering
++
++## Prerequisites
++
++```bash
++npm ci
++```
++
++## Automated validation
++
++```bash
++npm test
++npm run typecheck
++```
++
++Expected: all tests pass, including the existing ones and the new list-query tests, and the typecheck
++reports no errors.
++
++## Manual validation
++
++Start the server with `npm start` (http://localhost:3000), create a few events with `POST /events`, then
++try the scenarios below. See [contracts/list-events.md](contracts/list-events.md) for the exact shapes.
++
++| Request | Expected |
++|---|---|
++| `GET /events` | 200, at most 10 events, `page` of `{ limit: 10, offset: 0, total }` |
++| `GET /events?limit=2&offset=2` | 200, the 3rd and 4th events in order |
++| `GET /events?offset=1000` | 200, `data: []`, correct `total` |
++| `GET /events?q=MEETUP` | 200, only titles containing "meetup" in any case |
++| `GET /events?from=2027-02-01T00:00:00Z&to=2027-03-01T00:00:00Z` | 200, events starting in that window; the `to` instant is excluded |
++| `GET /events?limit=0`, `limit=51`, `limit=abc`, `offset=-1`, `q=`, `from=soon` | 400 `validation_error` |
++| `GET /events?from=2027-03-01T00:00:00Z&to=2027-02-01T00:00:00Z` | 400 `validation_error` |
++
++When a date carries a UTC offset, URL-encode the plus sign (`%2B02:00`), otherwise it is read as a space.
+diff --git a/specs/001-event-list-pagination/research.md b/specs/001-event-list-pagination/research.md
+new file mode 100644
+index 0000000..e9097af
+--- /dev/null
++++ b/specs/001-event-list-pagination/research.md
+@@ -0,0 +1,62 @@
++# Research: Event List Pagination and Filtering
++
++No `NEEDS CLARIFICATION` items remained in the Technical Context. The decisions below cover the
++points where the brief left room.
++
++## Query parsing in Express 5
++
++- **Decision**: Read `req.query` and treat each value as `unknown`. Accept a parameter only if it is a
++  single string. Arrays (repeated parameters) and nested objects are invalid.
++- **Rationale**: Express 5 uses the simple query parser, so `limit=1&limit=2` yields an array and
++  `limit[a]=1` can yield an object. Checking `typeof value === 'string'` rejects both with no extra code.
++- **Alternatives considered**: Take the first value of an array (hides client bugs); add a validation
++  library (forbidden: no new dependencies).
++
++## Integer parameters (`limit`, `offset`)
++
++- **Decision**: Accept only text matching `/^\d+$/`, then convert with `Number`, then range-check
++  (`limit` 1–50, `offset` ≥ 0). Negative numbers, fractions, hex, exponents, signs, and the empty
++  string all fail the pattern.
++- **Rationale**: `Number('')` is 0 and `Number('1e1')` is 10, so converting first would let invalid
++  text through. Matching first is strict and simple. Very long digit strings convert to large numbers
++  that fail the `limit` range, and for `offset` are safe because they just skip past the end.
++- **Alternatives considered**: `parseInt` (accepts `5abc`); `Number.isInteger(Number(x))` (accepts `''`
++  and `1e1`).
++
++## `q` text filter
++
++- **Decision**: Require a non-empty string. Match with `title.toLowerCase().includes(q.toLowerCase())`.
++  Do not trim `q`.
++- **Rationale**: Matches the brief ("any non-empty string", "ignoring case") with plain-text semantics
++  and no regular expression, so characters such as `.` and `*` are literal.
++- **Alternatives considered**: Regular expressions (unsafe and surprising); trimming `q` (changes what
++  the client asked for and could turn `" "` into an empty filter).
++
++## `from` and `to` parameters
++
++- **Decision**: Validate with `Date.parse`, as the existing `startsAt` validation does, then compare as
++  epoch milliseconds against `Date.parse(event.startsAt)`. Include events with `startsAt >= from` and
++  `startsAt < to`. If both are given and `from > to`, return `validation_error`.
++- **Rationale**: Reusing the existing rule keeps behavior consistent between creating and listing events.
++  Epoch comparison is correct even when the client sends an offset such as `+02:00`, which string
++  comparison would get wrong. `from == to` is valid and matches nothing.
++- **Alternatives considered**: A stricter ISO 8601 regular expression (rejects values the create endpoint
++  accepts, so the two endpoints would disagree); comparing strings (wrong for non-UTC offsets). A
++  `+` in a URL query is decoded as a space, so clients must encode `+02:00` as `%2B02:00`; that is
++  standard URL behavior and is noted in the quickstart.
++
++## Where filtering lives
++
++- **Decision**: Add a store method that takes `{ q, from, to, limit, offset }` and returns
++  `{ events, total }`. It filters first, sorts with the existing order (`startsAt`, then numeric id),
++  counts, then slices. Keep `listEvents()` for any other callers.
++- **Rationale**: The store owns the data and ordering; the route owns HTTP concerns. `total` is the count
++  after filters and before slicing, as the spec requires.
++- **Alternatives considered**: Filtering in the route (leaks storage detail into HTTP code).
++
++## Response shape
++
++- **Decision**: `res.json({ data: events, page: { limit, offset, total } })`, with `limit` and `offset`
++  echoing the values actually applied (defaults included).
++- **Rationale**: Directly from the brief.
++- **Alternatives considered**: Putting paging data in headers (not what the brief asks for).
+diff --git a/specs/001-event-list-pagination/spec.md b/specs/001-event-list-pagination/spec.md
+new file mode 100644
+index 0000000..c795427
+--- /dev/null
++++ b/specs/001-event-list-pagination/spec.md
+@@ -0,0 +1,124 @@
++# Feature Specification: Event List Pagination and Filtering
++
++**Feature Branch**: `001-event-list-pagination`
++
++**Created**: 2026-12-04
++
++**Status**: Draft
++
++**Input**: User description: "Feature S: pagination and filtering for the event list. `GET /events` currently returns every event. Add optional `limit`, `offset`, `q`, `from` and `to` query parameters, a `page` object in the response, and `validation_error` responses for invalid parameters."
++
++## User Scenarios & Testing *(mandatory)*
++
++### User Story 1 - Browse events page by page (Priority: P1)
++
++A client application lists events a page at a time instead of receiving every event at once. It can choose the page size and position, and the response tells it how many events exist in total so it can show page controls.
++
++**Why this priority**: Paging is the core of the feature. Without it the list grows without bound.
++
++**Independent Test**: Create several events, request the list with different `limit` and `offset` values, and check the returned events and the page information.
++
++**Acceptance Scenarios**:
++
++1. **Given** 3 events exist, **When** the list is requested with no parameters, **Then** all 3 are returned in order with page information `limit` 10, `offset` 0, `total` 3.
++2. **Given** 5 events exist, **When** the list is requested with `limit` 2 and `offset` 2, **Then** the 3rd and 4th events (by start time, then id) are returned and `total` is 5.
++3. **Given** 3 events exist, **When** the list is requested with `offset` 10, **Then** the event list is empty and `total` is 3.
++4. **Given** 12 events exist, **When** the list is requested with no parameters, **Then** exactly 10 events are returned and `total` is 12.
++
++---
++
++### User Story 2 - Search events by title (Priority: P2)
++
++A client narrows the list to events whose title contains some text, ignoring letter case.
++
++**Why this priority**: Finding a specific event is the most common reason to filter.
++
++**Independent Test**: Create events with different titles and request the list with `q` set to a fragment in a different letter case.
++
++**Acceptance Scenarios**:
++
++1. **Given** events titled "Spring Meetup", "Workshop" and "meetup night", **When** the list is requested with `q=MEETUP`, **Then** only the two meetup events are returned and `total` is 2.
++2. **Given** matching events exist, **When** `q` is combined with `limit` and `offset`, **Then** paging applies to the matching events only.
++
++---
++
++### User Story 3 - Filter events by time range (Priority: P2)
++
++A client lists only events that start within a time window.
++
++**Why this priority**: Clients commonly need "what is coming up" or "what is on this month".
++
++**Independent Test**: Create events at different start times and request the list with `from`, `to`, or both.
++
++**Acceptance Scenarios**:
++
++1. **Given** an event starting exactly at the `from` time, **When** the list is requested, **Then** that event is included.
++2. **Given** an event starting exactly at the `to` time, **When** the list is requested, **Then** that event is excluded.
++3. **Given** `q`, `from` and `to` are all supplied, **When** the list is requested, **Then** only events meeting all three conditions are returned.
++
++---
++
++### User Story 4 - Clear errors for invalid parameters (Priority: P2)
++
++A client that sends a bad parameter gets a clear validation error instead of silently wrong results.
++
++**Why this priority**: Silent fallbacks would hide client bugs.
++
++**Independent Test**: Send each kind of invalid parameter and check for a 400 `validation_error` with no event data.
++
++**Acceptance Scenarios**:
++
++1. **Given** any events, **When** `limit` is 0, 51, non-numeric or fractional, **Then** the response is 400 `validation_error`.
++2. **Given** any events, **When** `offset` is negative, non-numeric or fractional, **Then** the response is 400 `validation_error`.
++3. **Given** any events, **When** `q` is empty, **Then** the response is 400 `validation_error`.
++4. **Given** any events, **When** `from` or `to` is not a valid ISO 8601 date-time, **Then** the response is 400 `validation_error`.
++5. **Given** any events, **When** `from` is later than `to`, **Then** the response is 400 `validation_error`.
++
++### Edge Cases
++
++- `limit` of exactly 1 and exactly 50 are accepted; 0 and 51 are rejected.
++- `offset` of 0 is accepted.
++- `from` equal to `to` is valid and matches nothing (`to` is exclusive).
++- No events match the filters: empty list with `total` 0.
++- A parameter given more than once (for example `limit=1&limit=2`) is invalid.
++- Events with the same start time are ordered by numeric id (event 2 before event 10).
++
++## Requirements *(mandatory)*
++
++### Functional Requirements
++
++- **FR-001**: The event list MUST accept optional `limit`, `offset`, `q`, `from` and `to` query parameters.
++- **FR-002**: `limit` MUST default to 10 and accept only integers from 1 to 50.
++- **FR-003**: `offset` MUST default to 0 and accept only integers of 0 or more.
++- **FR-004**: `q` MUST keep only events whose title contains the text, ignoring letter case, and MUST be a non-empty string when supplied.
++- **FR-005**: `from` MUST keep only events starting at or after that time; `to` MUST keep only events starting strictly before that time. Both MUST be ISO 8601 date-times.
++- **FR-006**: Filters MUST combine with AND.
++- **FR-007**: Results MUST be ordered by start time, then by numeric id.
++- **FR-008**: The response MUST contain the event list plus page information with `limit`, `offset` and `total`, where `total` counts events matching the filters before `limit` and `offset` apply.
++- **FR-009**: An `offset` past the last matching event MUST return an empty list with the correct `total`.
++- **FR-010**: Any invalid parameter (wrong type, out of range, unparseable date, empty `q`, `from` later than `to`, repeated parameter) MUST return 400 with error code `validation_error` and no event data.
++- **FR-011**: All other endpoints and the existing response shapes (`{ data }` and `{ error: { code, message } }`) MUST keep working as documented, and the README MUST describe the new parameters and response.
++- **FR-012**: Time-based logic, if any, MUST use the injected clock.
++
++### Key Entities *(include if feature involves data)*
++
++- **Event**: An existing event with id, title, start time, capacity and creation time. Unchanged by this feature.
++- **Page information**: The `limit`, `offset` and `total` describing the returned slice.
++
++## Success Criteria *(mandatory)*
++
++### Measurable Outcomes
++
++- **SC-001**: With any number of events, a client with no parameters never receives more than 10 events, and never more than 50 for any valid request.
++- **SC-002**: Walking through every page of a filtered list returns each matching event exactly once, and the number of events seen equals `total`.
++- **SC-003**: 100% of the invalid-parameter cases listed above return a 400 `validation_error` and no event data.
++- **SC-004**: All existing automated tests continue to pass unchanged.
++
++## Assumptions
++
++- The page information is returned alongside the event list as a sibling of `data`, as the brief specifies; this is the one deliberate change to the list response shape.
++- `limit` and `offset` must be plain base-10 integer text (for example `5`, not `5.0` or `0x5`).
++- `q` is matched as plain text; no wildcard or pattern characters are interpreted and surrounding spaces are not trimmed.
++- `from` and `to` without a time zone are accepted if they parse as ISO 8601 date-times; behavior follows the existing event start-time validation.
++- A parameter supplied with an empty value (for example `limit=`) is treated as invalid.
++- No new runtime dependencies are added, in line with the constitution.
+diff --git a/specs/001-event-list-pagination/tasks.md b/specs/001-event-list-pagination/tasks.md
+new file mode 100644
+index 0000000..9d98555
+--- /dev/null
++++ b/specs/001-event-list-pagination/tasks.md
+@@ -0,0 +1,172 @@
++---
++
++description: "Task list for event list pagination and filtering"
++---
++
++# Tasks: Event List Pagination and Filtering
++
++**Input**: Design documents from `/specs/001-event-list-pagination/`
++
++**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/list-events.md, quickstart.md
++
++**Tests**: Included, because constitution principle V requires tests for every new behavior. All new tests go in the new file `tests/list-query.test.ts`. Existing files in `tests/` MUST NOT be edited.
++
++**Organization**: Tasks are grouped by user story. All stories touch the same two source files (`src/routes/events.ts`, `src/store.ts`), so tasks inside them are sequential, not parallel.
++
++## Format: `[ID] [P?] [Story] Description`
++
++- **[P]**: Can run in parallel (different files, no dependencies)
++- **[Story]**: Which user story this task belongs to (US1–US4)
++
++## Phase 1: Setup
++
++**Purpose**: Confirm the starting point
++
++- [x] T001 Run `npm test` and `npm run typecheck` from the repository root and record that the baseline passes (no files change)
++
++---
++
++## Phase 2: Foundational (Blocking Prerequisites)
++
++**Purpose**: The pipeline that every story plugs into
++
++**CRITICAL**: No user story work can begin until this phase is complete
++
++- [x] T002 Add a `listEventsPage` method to `Store` in `src/store.ts` taking `{ q?: string; from?: number; to?: number; limit: number; offset: number }` (`from`/`to` are epoch milliseconds) and returning `{ events: Event[]; total: number }`. Process in the order given in data-model.md "Processing order": filter, order by `startsAt` then numeric `id` (reuse the existing ordering), count `total`, then slice. Keep `listEvents()` unchanged.
++- [x] T003 Add a `parseListQuery(query: unknown)` function in `src/routes/events.ts` returning the validated `{ q, from, to, limit, offset }`, with `limit` defaulting to 10 and `offset` to 0 per data-model.md `ListQuery.limit` and `ListQuery.offset`. Add a helper that throws `HttpError(400, 'validation_error', ...)` and rejects any value that is not a single string (arrays and objects), as decided in research.md. Parameters other than the five known ones are ignored.
++- [x] T004 Change the `GET /` handler in `src/routes/events.ts` to call `parseListQuery(req.query)` and `store.listEventsPage(...)` and respond `{ data: events, page: { limit, offset, total } }`, per contracts/list-events.md.
++- [x] T005 Create `tests/list-query.test.ts` with the same imports and `fixedNow` clock as `tests/events.test.ts`, plus a small `seed` helper that creates events through `POST /events`. Add no test cases yet.
++
++**Checkpoint**: `GET /events` returns the new response shape; existing tests in `tests/events.test.ts` and `tests/pagination.test.ts` still compile and run.
++
++---
++
++## Phase 3: User Story 1 - Browse events page by page (Priority: P1) MVP
++
++**Goal**: `limit` and `offset` work, with `page` information in the response.
++
++**Independent Test**: Seed events, request with various `limit` and `offset` values, check events and `page`.
++
++### Tests for User Story 1
++
++- [x] T006 [US1] In `tests/list-query.test.ts`, add tests for acceptance scenarios 1–4 of User Story 1 in spec.md: defaults (`limit` 10, `offset` 0), `limit=2&offset=2`, `offset` past the end gives `data: []` with correct `total`, and 12 events return exactly 10. Add a test that events with the same `startsAt` are ordered by numeric id (id `2` before id `10`), and a test that `limit=1` and `limit=50` are accepted.
++
++### Implementation for User Story 1
++
++- [x] T007 [US1] In `parseListQuery` in `src/routes/events.ts`, validate `limit` per data-model.md `ListQuery.limit` and `offset` per data-model.md `ListQuery.offset`, using the digits-only rule from research.md ("Integer parameters"). Wrong values throw `validation_error` with a message naming the parameter.
++
++**Checkpoint**: User Story 1 works and is testable on its own.
++
++---
++
++## Phase 4: User Story 2 - Search events by title (Priority: P2)
++
++**Goal**: The `q` filter.
++
++**Independent Test**: Seed events with mixed-case titles and request with `q`.
++
++### Tests for User Story 2
++
++- [x] T008 [US2] In `tests/list-query.test.ts`, add tests for User Story 2 scenarios in spec.md: `q=MEETUP` matches "Spring Meetup" and "meetup night" but not "Workshop" with `total` 2; `q` combined with `limit` and `offset` pages only the matches; regex characters such as `q=.*` match literally (no match); no match gives `data: []` and `total` 0.
++
++### Implementation for User Story 2
++
++- [x] T009 [US2] In `parseListQuery` in `src/routes/events.ts`, validate `q` per data-model.md `ListQuery.q` (non-empty, untrimmed). In `listEventsPage` in `src/store.ts`, filter with a case-insensitive plain-text `includes` on the title, per research.md ("`q` text filter").
++
++**Checkpoint**: User Stories 1 and 2 both work.
++
++---
++
++## Phase 5: User Story 3 - Filter events by time range (Priority: P2)
++
++**Goal**: The `from` and `to` filters.
++
++**Independent Test**: Seed events at different start times and request with `from`, `to`, or both.
++
++### Tests for User Story 3
++
++- [x] T010 [US3] In `tests/list-query.test.ts`, add tests for User Story 3 scenarios in spec.md: an event exactly at `from` is included; an event exactly at `to` is excluded; `from` alone and `to` alone each work; `q`, `from`, `to` together combine with AND; `from` equal to `to` returns an empty list with 200; a `from` given with a UTC offset (sent as `%2B02:00`) compares by instant, not by text.
++
++### Implementation for User Story 3
++
++- [x] T011 [US3] In `parseListQuery` in `src/routes/events.ts`, validate `from` per data-model.md `ListQuery.from` and `to` per data-model.md `ListQuery.to` using `Date.parse` as in `validateEventInput`, and convert them to epoch milliseconds. In `listEventsPage` in `src/store.ts`, keep events with `Date.parse(startsAt) >= from` and `< to`, per research.md ("`from` and `to` parameters").
++
++**Checkpoint**: User Stories 1–3 work.
++
++---
++
++## Phase 6: User Story 4 - Clear errors for invalid parameters (Priority: P2)
++
++**Goal**: Every invalid combination returns 400 `validation_error` with no data.
++
++**Independent Test**: Send each invalid parameter and check the status, code, and absence of `data` and `page`.
++
++### Tests for User Story 4
++
++- [x] T012 [US4] In `tests/list-query.test.ts`, add tests for User Story 4 scenarios in spec.md: `limit` of `0`, `51`, `abc`, `1.5`, `-1`, `1e1`, and empty; `offset` of `-1`, `abc`, `1.5`, and empty; empty `q`; `from=soon` and `to=soon`; `from` later than `to`; and repeated parameters (`limit=1&limit=2`). Each must return 400 with `error.code` `validation_error` and a body without `data` or `page`.
++
++### Implementation for User Story 4
++
++- [x] T013 [US4] In `parseListQuery` in `src/routes/events.ts`, add the cross-field check from data-model.md "Cross-field rule": throw `validation_error` when both `from` and `to` are present and `from > to`. Review T003, T007, T009 and T011 so every parameter in data-model.md `ListQuery` rejects bad input before the store is called.
++
++**Checkpoint**: All four stories work.
++
++---
++
++## Phase 7: Polish & Cross-Cutting Concerns
++
++- [x] T014 [P] Update the `GET /events` row and add a query-parameter table and the `page` response shape to `README.md`, matching contracts/list-events.md. Mention that `+` in a date offset must be URL-encoded.
++- [x] T015 Run `npm test` and `npm run typecheck` and fix any failure in the new code (do not edit existing test files).
++- [x] T016 Walk through the manual scenarios in quickstart.md against `npm start` and confirm the expected results.
++
++---
++
++## Dependencies & Execution Order
++
++### Phase Dependencies
++
++- **Setup (Phase 1)**: No dependencies.
++- **Foundational (Phase 2)**: After Setup. Blocks all stories. T002 → T003 → T004; T005 can run alongside T002–T004 (different file) but is listed last to keep numbering simple.
++- **User Stories (Phases 3–6)**: After Foundational. They edit the same source files, so run them in priority order: US1 → US2 → US3 → US4.
++- **Polish (Phase 7)**: After all stories. T014 can run in parallel with T015.
++
++### Within Each Story
++
++- Write the tests first and confirm they fail, then implement.
++
++### Parallel Opportunities
++
++- T005 (`tests/list-query.test.ts`) is independent of T002–T004 (source files).
++- T014 (`README.md`) is independent of T015.
++- Story phases are sequential because they share `src/routes/events.ts` and `src/store.ts`.
++
++## Parallel Example
++
++```text
++Task: "T005 Create tests/list-query.test.ts with fixedNow and seed helper"
++Task: "T002 Add listEventsPage to Store in src/store.ts"
++```
++
++## Implementation Strategy
++
++### MVP First (User Story 1 Only)
++
++1. Phase 1 and Phase 2.
++2. Phase 3 (paging).
++3. Stop and validate with `npm test`.
++
++### Incremental Delivery
++
++1. Add User Story 2 (title search), then User Story 3 (time range), then User Story 4 (error review), testing after each.
++2. Finish with the README update and the final test and typecheck run.
++
++## Notes
++
++- Do not add npm dependencies (constitution principle I).
++- Keep `{ data }` and `{ error: { code, message } }` envelopes (principle III).
++- Do not edit or delete existing files in `tests/`.
++
++## Phase 8: Convergence
++
++- [ ] T017 Tighten `dateParam` in `src/routes/events.ts` so `from` and `to` accept only ISO 8601 date-times (reject loosely parsed text such as `from=1`, `from=2027` or `from=March 5 2027`, which `Date.parse` accepts), and interpret a value with no UTC offset as UTC so results do not depend on the server time zone; add rejection and no-offset tests to `tests/list-query.test.ts` per FR-005 (partial)
++- [ ] T018 Add a test in `tests/list-query.test.ts` that walks every page of a filtered list (for example `q` plus `limit=3`, advancing `offset`) and asserts each matching event is seen exactly once and the count equals `page.total` per SC-002 (missing)
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..2bd3e0d 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -1,6 +1,6 @@
+ import { Router } from 'express';
+ import { HttpError } from '../errors';
+-import type { Store } from '../store';
++import type { ListFilter, Store } from '../store';
+ 
+ export interface Deps {
+   store: Store;
+@@ -21,11 +21,58 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
++/** Reads an optional query parameter that must be a single string. */
++function singleParam(query: Record<string, unknown>, name: string): string | undefined {
++  const value = query[name];
++  if (value === undefined) return undefined;
++  if (typeof value !== 'string') throw new HttpError(400, 'validation_error', `${name} must be given once as plain text`);
++  return value;
++}
++
++function integerParam(query: Record<string, unknown>, name: string, fallback: number, min: number, max: number): number {
++  const raw = singleParam(query, name);
++  if (raw === undefined) return fallback;
++  const value = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
++  if (!(value >= min && value <= max)) {
++    const range = max === Infinity ? `${min} or more` : `from ${min} to ${max}`;
++    throw new HttpError(400, 'validation_error', `${name} must be an integer ${range}`);
++  }
++  return value;
++}
++
++function dateParam(query: Record<string, unknown>, name: string): number | undefined {
++  const raw = singleParam(query, name);
++  if (raw === undefined) return undefined;
++  const value = Date.parse(raw);
++  if (Number.isNaN(value)) throw new HttpError(400, 'validation_error', `${name} must be an ISO 8601 date-time`);
++  return value;
++}
++
++function parseListQuery(query: unknown): ListFilter {
++  const params = (query ?? {}) as Record<string, unknown>;
++  const q = singleParam(params, 'q');
++  if (q === '') throw new HttpError(400, 'validation_error', 'q must not be empty');
++  const from = dateParam(params, 'from');
++  const to = dateParam(params, 'to');
++  if (from !== undefined && to !== undefined && from > to) {
++    throw new HttpError(400, 'validation_error', 'from must not be later than to');
++  }
++  return {
++    q,
++    from,
++    to,
++    limit: integerParam(params, 'limit', 10, 1, 50),
++    offset: integerParam(params, 'offset', 0, 0, Infinity),
++  };
++}
++
+ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++  router.get('/', (req, res) => {
++    const filter = parseListQuery(req.query);
++    const { events, total } = store.listEventsPage(filter);
++    res.json({ data: events, page: { limit: filter.limit, offset: filter.offset, total } });
+   });
+ 
+   router.post('/', (req, res) => {
+diff --git a/src/store.ts b/src/store.ts
+index 004c0c7..ced8986 100644
+--- a/src/store.ts
++++ b/src/store.ts
+@@ -8,6 +8,17 @@ export interface Event {
+   createdAt: string;
+ }
+ 
++export interface ListFilter {
++  /** Case-insensitive substring of the title */
++  q?: string;
++  /** Inclusive lower bound on startsAt, epoch milliseconds */
++  from?: number;
++  /** Exclusive upper bound on startsAt, epoch milliseconds */
++  to?: number;
++  limit: number;
++  offset: number;
++}
++
+ /** In-memory storage. One instance per app, so every test starts empty. */
+ export class Store {
+   private events = new Map<string, Event>();
+@@ -26,4 +37,17 @@ export class Store {
+   listEvents(): Event[] {
+     return [...this.events.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || Number(a.id) - Number(b.id));
+   }
++
++  /** Filters, then counts the matches, then slices. `total` ignores limit and offset. */
++  listEventsPage({ q, from, to, limit, offset }: ListFilter): { events: Event[]; total: number } {
++    const needle = q?.toLowerCase();
++    const matches = this.listEvents().filter((event) => {
++      const startsAt = Date.parse(event.startsAt);
++      if (needle !== undefined && !event.title.toLowerCase().includes(needle)) return false;
++      if (from !== undefined && startsAt < from) return false;
++      if (to !== undefined && startsAt >= to) return false;
++      return true;
++    });
++    return { events: matches.slice(offset, offset + limit), total: matches.length };
++  }
+ }
+diff --git a/tests/list-query.test.ts b/tests/list-query.test.ts
+new file mode 100644
+index 0000000..29e82c6
+--- /dev/null
++++ b/tests/list-query.test.ts
+@@ -0,0 +1,190 @@
++import request from 'supertest';
++import { describe, expect, it } from 'vitest';
++import { createApp } from '../src/app';
++
++const fixedNow = () => new Date('2027-01-10T09:00:00.000Z');
++
++type Seed = { title: string; startsAt: string };
++
++async function seed(app: ReturnType<typeof createApp>, events: Seed[]) {
++  for (const event of events) {
++    await request(app).post('/events').send({ ...event, capacity: 10 });
++  }
++}
++
++const titles = (res: request.Response) => res.body.data.map((e: { title: string }) => e.title);
++
++describe('GET /events paging', () => {
++  it('returns defaults when no parameters are given', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, [
++      { title: 'A', startsAt: '2027-04-01T10:00:00Z' },
++      { title: 'B', startsAt: '2027-04-02T10:00:00Z' },
++    ]);
++    const res = await request(app).get('/events');
++    expect(res.status).toBe(200);
++    expect(titles(res)).toEqual(['A', 'B']);
++    expect(res.body.page).toEqual({ limit: 10, offset: 0, total: 2 });
++  });
++
++  it('returns at most 10 events by default and reports the full total', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(
++      app,
++      Array.from({ length: 12 }, (_, i) => ({ title: `E${i}`, startsAt: `2027-04-${String(i + 1).padStart(2, '0')}T10:00:00Z` })),
++    );
++    const res = await request(app).get('/events');
++    expect(res.body.data).toHaveLength(10);
++    expect(res.body.page.total).toBe(12);
++  });
++
++  it('applies limit and offset', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(
++      app,
++      ['A', 'B', 'C', 'D', 'E'].map((title, i) => ({ title, startsAt: `2027-04-0${i + 1}T10:00:00Z` })),
++    );
++    const res = await request(app).get('/events?limit=2&offset=2');
++    expect(titles(res)).toEqual(['C', 'D']);
++    expect(res.body.page).toEqual({ limit: 2, offset: 2, total: 5 });
++  });
++
++  it('returns an empty list with the total when offset is past the end', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, [{ title: 'A', startsAt: '2027-04-01T10:00:00Z' }]);
++    const res = await request(app).get('/events?offset=10');
++    expect(res.status).toBe(200);
++    expect(res.body.data).toEqual([]);
++    expect(res.body.page).toEqual({ limit: 10, offset: 10, total: 1 });
++  });
++
++  it('accepts the limit bounds 1 and 50', async () => {
++    const app = createApp({ now: fixedNow });
++    expect((await request(app).get('/events?limit=1')).status).toBe(200);
++    expect((await request(app).get('/events?limit=50')).status).toBe(200);
++  });
++
++  it('orders events with the same start time by numeric id', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(
++      app,
++      Array.from({ length: 10 }, (_, i) => ({ title: `T${i + 1}`, startsAt: '2027-04-01T10:00:00Z' })),
++    );
++    const res = await request(app).get('/events?limit=50');
++    expect(res.body.data.map((e: { id: string }) => e.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
++  });
++});
++
++describe('GET /events title search', () => {
++  const events: Seed[] = [
++    { title: 'Spring Meetup', startsAt: '2027-04-01T10:00:00Z' },
++    { title: 'Workshop', startsAt: '2027-04-02T10:00:00Z' },
++    { title: 'meetup night', startsAt: '2027-04-03T10:00:00Z' },
++  ];
++
++  it('matches ignoring case', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    const res = await request(app).get('/events?q=MEETUP');
++    expect(titles(res)).toEqual(['Spring Meetup', 'meetup night']);
++    expect(res.body.page.total).toBe(2);
++  });
++
++  it('pages only the matching events', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    const res = await request(app).get('/events?q=meetup&limit=1&offset=1');
++    expect(titles(res)).toEqual(['meetup night']);
++    expect(res.body.page).toEqual({ limit: 1, offset: 1, total: 2 });
++  });
++
++  it('treats regular expression characters literally', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    const res = await request(app).get('/events?q=.*');
++    expect(res.body.data).toEqual([]);
++    expect(res.body.page.total).toBe(0);
++  });
++});
++
++describe('GET /events time range', () => {
++  const events: Seed[] = [
++    { title: 'Jan', startsAt: '2027-01-15T10:00:00Z' },
++    { title: 'Feb', startsAt: '2027-02-01T00:00:00Z' },
++    { title: 'Mar', startsAt: '2027-03-01T00:00:00Z' },
++  ];
++
++  it('includes an event at from and excludes an event at to', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    const res = await request(app).get('/events?from=2027-02-01T00:00:00Z&to=2027-03-01T00:00:00Z');
++    expect(titles(res)).toEqual(['Feb']);
++    expect(res.body.page.total).toBe(1);
++  });
++
++  it('works with only from or only to', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    expect(titles(await request(app).get('/events?from=2027-02-01T00:00:00Z'))).toEqual(['Feb', 'Mar']);
++    expect(titles(await request(app).get('/events?to=2027-02-01T00:00:00Z'))).toEqual(['Jan']);
++  });
++
++  it('combines q, from and to with AND', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, [
++      { title: 'Node A', startsAt: '2027-02-01T00:00:00Z' },
++      { title: 'Design', startsAt: '2027-02-02T00:00:00Z' },
++      { title: 'Node B', startsAt: '2027-05-01T00:00:00Z' },
++    ]);
++    const res = await request(app).get('/events?q=node&from=2027-02-01T00:00:00Z&to=2027-03-01T00:00:00Z');
++    expect(titles(res)).toEqual(['Node A']);
++  });
++
++  it('returns an empty list when from equals to', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    const res = await request(app).get('/events?from=2027-02-01T00:00:00Z&to=2027-02-01T00:00:00Z');
++    expect(res.status).toBe(200);
++    expect(res.body.data).toEqual([]);
++  });
++
++  it('compares instants, not text, when a UTC offset is used', async () => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, events);
++    // 2027-02-01T02:00:00+02:00 is exactly 2027-02-01T00:00:00Z
++    const res = await request(app).get('/events?from=2027-02-01T02:00:00%2B02:00&to=2027-02-01T02:00:01%2B02:00');
++    expect(titles(res)).toEqual(['Feb']);
++  });
++});
++
++describe('GET /events invalid parameters', () => {
++  const invalid = [
++    'limit=0',
++    'limit=51',
++    'limit=abc',
++    'limit=1.5',
++    'limit=-1',
++    'limit=1e1',
++    'limit=',
++    'offset=-1',
++    'offset=abc',
++    'offset=1.5',
++    'offset=',
++    'q=',
++    'from=soon',
++    'to=soon',
++    'from=2027-03-01T00:00:00Z&to=2027-02-01T00:00:00Z',
++    'limit=1&limit=2',
++    'q=a&q=b',
++  ];
++
++  it.each(invalid)('rejects %s with 400 validation_error and no data', async (query) => {
++    const app = createApp({ now: fixedNow });
++    await seed(app, [{ title: 'A', startsAt: '2027-04-01T10:00:00Z' }]);
++    const res = await request(app).get(`/events?${query}`);
++    expect(res.status).toBe(400);
++    expect(res.body.error.code).toBe('validation_error');
++    expect(res.body.data).toBeUndefined();
++    expect(res.body.page).toBeUndefined();
++  });
++});

@@ -1,0 +1,48 @@
+{
+  "activeMinutes": 0.84,
+  "agentMs": 48819,
+  "arm": "cc-prompt",
+  "costUsd": 0.1675,
+  "credits": null,
+  "endedAt": "2026-12-04T11:37:20.689Z",
+  "family": "claude-code",
+  "feature": "S",
+  "fixRoundCap": 3,
+  "fixRounds": 0,
+  "machine": {
+    "arch": "x64",
+    "cores": 12,
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "node": "v22.23.5",
+    "platform": "win32",
+    "ramGiB": 16,
+    "release": "10.0.26200"
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5-5",
+  "pilot": false,
+  "publicGreen": true,
+  "run": 5,
+  "startedAt": "2026-12-04T11:36:30.492Z",
+  "starterCommit": "b6be7d77e11ff1136b9bcac8fa457b75890c366d",
+  "steps": [
+    {
+      "isError": false,
+      "name": "implement",
+      "numTurns": 8,
+      "wallMs": 48819
+    }
+  ],
+  "testMs": 1377,
+  "tokens": {
+    "cacheCreation": 20861,
+    "cacheRead": 160853,
+    "input": 12,
+    "output": 5190,
+    "total": 186916
+  },
+  "toolVersions": {
+    "claudeCode": "2.1.289 (Claude Code)"
+  },
+  "workBaselineCommit": "a6fb10b617b872e8752e6a5a99e7be80a0a460ab"
+}

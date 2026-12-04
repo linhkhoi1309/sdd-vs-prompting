@@ -1,0 +1,79 @@
+{
+  "activeMinutes": 5.03,
+  "agentMs": 299934,
+  "arm": "cc-speckit",
+  "costUsd": 4.0512,
+  "credits": null,
+  "endedAt": "2026-12-04T11:12:13.887Z",
+  "family": "claude-code",
+  "feature": "S",
+  "fixRoundCap": 3,
+  "fixRounds": 0,
+  "machine": {
+    "arch": "x64",
+    "cores": 12,
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "node": "v22.23.5",
+    "platform": "win32",
+    "ramGiB": 16,
+    "release": "10.0.26200"
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5-5",
+  "pilot": false,
+  "publicGreen": true,
+  "run": 1,
+  "startedAt": "2026-12-04T11:07:12.280Z",
+  "starterCommit": "b6be7d77e11ff1136b9bcac8fa457b75890c366d",
+  "steps": [
+    {
+      "isError": false,
+      "name": "constitution",
+      "numTurns": 7,
+      "wallMs": 29980
+    },
+    {
+      "isError": false,
+      "name": "specify",
+      "numTurns": 7,
+      "wallMs": 67614
+    },
+    {
+      "isError": false,
+      "name": "plan",
+      "numTurns": 8,
+      "wallMs": 51708
+    },
+    {
+      "isError": false,
+      "name": "tasks",
+      "numTurns": 3,
+      "wallMs": 45653
+    },
+    {
+      "isError": false,
+      "name": "implement",
+      "numTurns": 13,
+      "wallMs": 62460
+    },
+    {
+      "isError": false,
+      "name": "converge-1",
+      "numTurns": 4,
+      "wallMs": 42519
+    }
+  ],
+  "testMs": 1671,
+  "tokens": {
+    "cacheCreation": 108317,
+    "cacheRead": 2019145,
+    "input": 54,
+    "output": 36383,
+    "total": 2163899
+  },
+  "toolVersions": {
+    "claudeCode": "2.1.289 (Claude Code)",
+    "specKit": "1.4.5"
+  },
+  "workBaselineCommit": "4c5896b88b650d2a8a0b936fb7d73fe91bb31395"
+}

@@ -1,0 +1,151 @@
+{
+  "activeMinutes": 1.95,
+  "arm": "cc-openspec",
+  "costUsd": 0.7101,
+  "credits": null,
+  "family": "claude-code",
+  "feature": "S",
+  "fixRounds": 0,
+  "hidden": {
+    "applied": true,
+    "applyError": null,
+    "loadErrors": 0,
+    "passPct": 100,
+    "passed": 29,
+    "tests": [
+      {
+        "name": "S: existing endpoints still work GET /events/:id still returns the event",
+        "status": "passed"
+      },
+      {
+        "name": "S: existing endpoints still work POST /events still validates its input",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters combines every filter with AND and counts total before paging",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters from accepts a date-time with a time-zone offset",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters from equal to to is valid and matches nothing",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters from is inclusive",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters q matches anywhere in the title, ignoring case",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters q with no match returns no data and total 0",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters rejects an empty q",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters rejects an unparseable to",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters rejects from later than to",
+        "status": "passed"
+      },
+      {
+        "name": "S: filters to is exclusive",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset accepts limit=1",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset accepts limit=50",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset an offset past the end returns no data and the right total",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset pages through every event without gaps or repeats",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects a fractional limit",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects a limit with trailing characters",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects a negative offset",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects a non-numeric limit",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects a non-numeric offset",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects limit=0",
+        "status": "passed"
+      },
+      {
+        "name": "S: limit and offset rejects limit=51",
+        "status": "passed"
+      },
+      {
+        "name": "S: ordering breaks startsAt ties by numeric id (2 before 10)",
+        "status": "passed"
+      },
+      {
+        "name": "S: ordering sorts by startsAt whatever the creation order",
+        "status": "passed"
+      },
+      {
+        "name": "S: response shape and defaults an empty store returns data [] and the default page",
+        "status": "passed"
+      },
+      {
+        "name": "S: response shape and defaults each item is a full event object",
+        "status": "passed"
+      },
+      {
+        "name": "S: response shape and defaults page echoes the limit and offset that were requested",
+        "status": "passed"
+      },
+      {
+        "name": "S: response shape and defaults returns at most 10 events by default, total counts all of them",
+        "status": "passed"
+      }
+    ],
+    "total": 29
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5-5",
+  "patch": {
+    "codeLines": 73,
+    "filesChanged": 7,
+    "otherLines": 15,
+    "specLines": 148,
+    "testLines": 104
+  },
+  "publicGreen": true,
+  "run": 1,
+  "tokensTotal": 484243,
+  "toolVersions": {
+    "claudeCode": "2.1.289 (Claude Code)",
+    "openSpec": "2.2.0"
+  }
+}

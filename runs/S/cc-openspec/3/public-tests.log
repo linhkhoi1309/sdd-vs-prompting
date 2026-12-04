@@ -1,0 +1,14 @@
+
+> events-api@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Khoi/AppData/Local/Temp/sdd-work/S-cc-openspec-3-1796383532309
+
+
+ Test Files  3 passed (3)
+      Tests  38 passed (38)
+   Start at  18:28:03
+   Duration  739ms (import 61%, tests 34%, transform 3%, worker 1%)
+
+

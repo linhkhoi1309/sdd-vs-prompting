@@ -1,0 +1,92 @@
+diff --git a/README.md b/README.md
+index 4f03984..34ca576 100644
+--- a/README.md
++++ b/README.md
+@@ -15,7 +15,7 @@ Every error response is `{ "error": { "code": string, "message": string } }`.
+ 
+ | Method | Path | Success | Errors |
+ |---|---|---|---|
+-| GET | `/events` | 200, events sorted by `startsAt` | |
++| GET | `/events` | 200, `{ data, page: { limit, offset, total } }`, events sorted by `startsAt` then `id`. Query: `limit` (1-50, default 10), `offset` (default 0), `q` (title contains, case-insensitive), `from` (inclusive), `to` (exclusive) | 400 `validation_error` |
+ | POST | `/events` | 201, the created event | 400 `validation_error`, 400 `invalid_json` |
+ | GET | `/events/:id` | 200, the event | 404 `not_found` |
+ 
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..d6710df 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -21,11 +21,72 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
++const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
++
++/** Parses an ISO 8601 date or date-time to epoch ms. Missing offset means UTC. Returns undefined if invalid. */
++function parseIso(raw: string): number | undefined {
++  // A literal "+" in a query string decodes to a space, so restore it in the offset.
++  const text = raw.replace(/ (\d{2}:?\d{2})$/, '+$1');
++  const m = ISO_DATE_TIME.exec(text);
++  if (!m) return undefined;
++  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
++  const probe = new Date(Date.UTC(y, mo - 1, d));
++  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== mo - 1 || probe.getUTCDate() !== d) return undefined;
++  if (m[4] !== undefined && (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)) return undefined;
++  let iso = text;
++  if (m[4] === undefined) iso = `${text}T00:00:00Z`;
++  else if (m[7] === undefined) iso = `${text}Z`;
++  else if (/^[+-]\d{4}$/.test(m[7])) iso = text.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
++  const t = Date.parse(iso);
++  return Number.isNaN(t) ? undefined : t;
++}
++
++function parseInteger(raw: unknown, name: string, min: number, max: number, def: number, problems: string[]): number {
++  if (raw === undefined) return def;
++  if (typeof raw !== 'string' || !/^\d{1,15}$/.test(raw) || Number(raw) < min || Number(raw) > max) {
++    problems.push(`${name} must be an integer between ${min} and ${max === Infinity ? 'infinity' : max}`);
++    return def;
++  }
++  return Number(raw);
++}
++
++function parseListQuery(query: Record<string, unknown>) {
++  const problems: string[] = [];
++  const limit = parseInteger(query.limit, 'limit', 1, 50, 10, problems);
++  const offset = parseInteger(query.offset, 'offset', 0, Infinity, 0, problems);
++  let q: string | undefined;
++  if (query.q !== undefined) {
++    if (typeof query.q !== 'string' || query.q === '') problems.push('q must be a non-empty string');
++    else q = query.q.toLowerCase();
++  }
++  const time = (name: 'from' | 'to') => {
++    const raw = query[name];
++    if (raw === undefined) return undefined;
++    const t = typeof raw === 'string' ? parseIso(raw) : undefined;
++    if (t === undefined) problems.push(`${name} must be an ISO 8601 date-time`);
++    return t;
++  };
++  const from = time('from');
++  const to = time('to');
++  if (from !== undefined && to !== undefined && from > to) problems.push('from must not be later than to');
++  if (problems.length) throw new HttpError(400, 'validation_error', problems.join('; '));
++  return { limit, offset, q, from, to };
++}
++
+ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++  router.get('/', (req, res) => {
++    const { limit, offset, q, from, to } = parseListQuery(req.query as Record<string, unknown>);
++    const matching = store.listEvents().filter((e) => {
++      const t = Date.parse(e.startsAt);
++      return (
++        (q === undefined || e.title.toLowerCase().includes(q)) &&
++        (from === undefined || t >= from) &&
++        (to === undefined || t < to)
++      );
++    });
++    res.json({ data: matching.slice(offset, offset + limit), page: { limit, offset, total: matching.length } });
+   });
+ 
+   router.post('/', (req, res) => {

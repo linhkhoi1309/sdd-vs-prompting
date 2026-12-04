@@ -205,6 +205,212 @@
           "q3": 2108229
         }
       }
+    },
+    "S": {
+      "cc-openspec": {
+        "activeMinutes": {
+          "max": 2.42,
+          "median": 1.96,
+          "min": 1.78,
+          "n": 5,
+          "q1": 1.95,
+          "q3": 1.98
+        },
+        "codeLines": {
+          "max": 89,
+          "median": 73,
+          "min": 54,
+          "n": 5,
+          "q1": 66,
+          "q3": 83
+        },
+        "costUsd": {
+          "max": 0.84,
+          "median": 0.71,
+          "min": 0.7,
+          "n": 5,
+          "q1": 0.71,
+          "q3": 0.75
+        },
+        "credits": null,
+        "family": "claude-code",
+        "fixRounds": {
+          "max": 0,
+          "median": 0,
+          "min": 0,
+          "n": 5,
+          "q1": 0,
+          "q3": 0
+        },
+        "hiddenPassPct": {
+          "max": 100,
+          "median": 100,
+          "min": 100,
+          "n": 5,
+          "q1": 100,
+          "q3": 100
+        },
+        "publicGreen": 5,
+        "runs": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "specLines": {
+          "max": 156,
+          "median": 139,
+          "min": 123,
+          "n": 5,
+          "q1": 138,
+          "q3": 148
+        },
+        "tokensTotal": {
+          "max": 676183,
+          "median": 609097,
+          "min": 484243,
+          "n": 5,
+          "q1": 541867,
+          "q3": 647236
+        }
+      },
+      "cc-prompt": {
+        "activeMinutes": {
+          "max": 0.84,
+          "median": 0.81,
+          "min": 0.68,
+          "n": 5,
+          "q1": 0.76,
+          "q3": 0.81
+        },
+        "codeLines": {
+          "max": 67,
+          "median": 63,
+          "min": 51,
+          "n": 5,
+          "q1": 57,
+          "q3": 65
+        },
+        "costUsd": {
+          "max": 0.17,
+          "median": 0.16,
+          "min": 0.15,
+          "n": 5,
+          "q1": 0.15,
+          "q3": 0.17
+        },
+        "credits": null,
+        "family": "claude-code",
+        "fixRounds": {
+          "max": 0,
+          "median": 0,
+          "min": 0,
+          "n": 5,
+          "q1": 0,
+          "q3": 0
+        },
+        "hiddenPassPct": {
+          "max": 100,
+          "median": 100,
+          "min": 100,
+          "n": 5,
+          "q1": 100,
+          "q3": 100
+        },
+        "publicGreen": 5,
+        "runs": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "specLines": {
+          "max": 0,
+          "median": 0,
+          "min": 0,
+          "n": 5,
+          "q1": 0,
+          "q3": 0
+        },
+        "tokensTotal": {
+          "max": 186916,
+          "median": 180063,
+          "min": 154486,
+          "n": 5,
+          "q1": 179879,
+          "q3": 185267
+        }
+      },
+      "cc-speckit": {
+        "activeMinutes": {
+          "max": 5.06,
+          "median": 4.63,
+          "min": 4.49,
+          "n": 5,
+          "q1": 4.63,
+          "q3": 5.03
+        },
+        "codeLines": {
+          "max": 77,
+          "median": 74,
+          "min": 58,
+          "n": 5,
+          "q1": 73,
+          "q3": 75
+        },
+        "costUsd": {
+          "max": 4.05,
+          "median": 3.85,
+          "min": 3.8,
+          "n": 5,
+          "q1": 3.8,
+          "q3": 4.05
+        },
+        "credits": null,
+        "family": "claude-code",
+        "fixRounds": {
+          "max": 0,
+          "median": 0,
+          "min": 0,
+          "n": 5,
+          "q1": 0,
+          "q3": 0
+        },
+        "hiddenPassPct": {
+          "max": 100,
+          "median": 100,
+          "min": 100,
+          "n": 5,
+          "q1": 100,
+          "q3": 100
+        },
+        "publicGreen": 5,
+        "runs": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "specLines": {
+          "max": 674,
+          "median": 642,
+          "min": 569,
+          "n": 5,
+          "q1": 571,
+          "q3": 645
+        },
+        "tokensTotal": {
+          "max": 2301390,
+          "median": 2143734,
+          "min": 1826180,
+          "n": 5,
+          "q1": 2117626,
+          "q3": 2163899
+        }
+      }
     }
   },
   "gains": {
@@ -227,7 +433,27 @@
         "tokensRatio": 10.58,
         "vs": "cc-prompt"
       }
+    },
+    "S": {
+      "cc-openspec": {
+        "creditsRatio": null,
+        "family": "claude-code",
+        "fixRoundsDelta": 0,
+        "hiddenPassPctPoints": 0,
+        "minutesRatio": 2.42,
+        "tokensRatio": 3.38,
+        "vs": "cc-prompt"
+      },
+      "cc-speckit": {
+        "creditsRatio": null,
+        "family": "claude-code",
+        "fixRoundsDelta": 0,
+        "hiddenPassPctPoints": 0,
+        "minutesRatio": 5.72,
+        "tokensRatio": 11.91,
+        "vs": "cc-prompt"
+      }
     }
   },
-  "runCount": 15
+  "runCount": 30
 }
