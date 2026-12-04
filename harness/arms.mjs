@@ -54,10 +54,34 @@ export const ARMS = {
     ],
   },
 
-  // Kiro runs are driven by hand in the Kiro IDE (see README "Kiro runs") and saved with `npm run save-manual`.
-  'kiro-vibe': { family: 'kiro', role: 'baseline', manual: true },
-  'kiro-spec': { family: 'kiro', role: 'change', manual: true },
+  // Kiro runs go headless through Kiro CLI (`npm run measure:live:kiro`, harness/run-kiro.mjs).
+  // Both arms get the same first message; only the CLI mode differs. `manual: true` keeps the
+  // by-hand IDE route (`npm run workdir` + `npm run save-manual`) available as a fallback.
+  'kiro-vibe': {
+    family: 'kiro',
+    role: 'baseline',
+    manual: true,
+    kiroMode: 'default',
+    steps: (brief) => [{ name: 'implement', prompt: `${brief}\n\nImplement this feature in this repository now.` }],
+  },
+  'kiro-spec': {
+    family: 'kiro',
+    role: 'change',
+    manual: true,
+    kiroMode: 'spec',
+    steps: (brief) => [{ name: 'spec', prompt: `${brief}\n\nImplement this feature in this repository now.` }],
+    // run-kiro.mjs then sends KIRO_SPEC_CONTINUE / KIRO_SPEC_RUN_TASKS until tasks.md is all done or the cap is hit
+  },
 };
+
+/**
+ * Fixed follow-up messages for kiro-spec. Spec mode stops for approval after requirements, design and tasks;
+ * we always approve without editing, and clarifications are answered only from the brief (PLAN §2.4).
+ */
+export const KIRO_SPEC_CONTINUE =
+  'Approved, no changes. Continue with the next step of the spec workflow. Answer any open question only from the feature description in my first message; where it is silent, choose the simplest option that is consistent with it.';
+export const KIRO_SPEC_RUN_TASKS = 'Approved, no changes. Run all remaining tasks in tasks.md now, in order, until every required task is done.';
+export const KIRO_SPEC_TURN_CAP = 10;
 
 /** Which arm is the baseline for each family; gains are only computed inside a family. */
 export const FAMILIES = {

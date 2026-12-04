@@ -1,0 +1,87 @@
+{
+  "activeMinutes": 35.79,
+  "agentMs": 2134797,
+  "arm": "kiro-spec",
+  "costUsd": null,
+  "credits": 80.796,
+  "endedAt": "2026-12-03T19:08:33.599Z",
+  "family": "kiro",
+  "feature": "M",
+  "fixRoundCap": 3,
+  "fixRounds": 0,
+  "kiroMode": "spec",
+  "machine": {
+    "arch": "x64",
+    "cores": 12,
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "node": "v22.23.5",
+    "platform": "win32",
+    "ramGiB": 16,
+    "release": "10.0.26200"
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5.5",
+  "pilot": true,
+  "publicGreen": true,
+  "run": 1,
+  "sessionId": "sess_e7ab77f9-c1f5-4ede-bc03-11da234a76d5",
+  "specTasks": {
+    "done": 32,
+    "file": ".kiro\\specs\\event-bookings-waitlist\\tasks.md",
+    "open": 0
+  },
+  "specTurnCap": 10,
+  "specTurns": 5,
+  "startedAt": "2026-12-03T18:32:46.056Z",
+  "starterCommit": "b6be7d77e11ff1136b9bcac8fa457b75890c366d",
+  "steps": [
+    {
+      "credits": 3.603,
+      "isError": false,
+      "name": "spec",
+      "toolCalls": 11,
+      "wallMs": 124386
+    },
+    {
+      "credits": 7.076,
+      "isError": false,
+      "name": "spec-1",
+      "toolCalls": 18,
+      "wallMs": 325209
+    },
+    {
+      "credits": 4.067,
+      "isError": false,
+      "name": "spec-2",
+      "toolCalls": 16,
+      "wallMs": 113572
+    },
+    {
+      "credits": 22.412,
+      "isError": false,
+      "name": "spec-3",
+      "toolCalls": 166,
+      "wallMs": 480263
+    },
+    {
+      "credits": 0.769,
+      "isError": false,
+      "name": "spec-4",
+      "toolCalls": 0,
+      "wallMs": 19227
+    },
+    {
+      "credits": 42.87,
+      "isError": false,
+      "name": "spec-5",
+      "toolCalls": 249,
+      "wallMs": 1072140
+    }
+  ],
+  "testMs": 12674,
+  "tokens": null,
+  "toolVersions": {
+    "kiroCli": "kiro-cli 3.8.1"
+  },
+  "workBaselineCommit": "4c8600e3c7bcb57f8f8ccdc3ed4489be446c0f28"
+}

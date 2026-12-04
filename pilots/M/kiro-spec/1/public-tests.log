@@ -1,0 +1,14 @@
+
+> events-api@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Khoi/AppData/Local/Temp/sdd-work/M-kiro-spec-1-1796322762180
+
+
+ Test Files  17 passed (17)
+      Tests  52 passed (52)
+   Start at  02:08:21
+   Duration  11.76s (tests 88%, import 12%)
+
+
