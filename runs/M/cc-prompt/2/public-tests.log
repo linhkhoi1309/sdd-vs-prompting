@@ -1,0 +1,14 @@
+
+> events-api@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Khoi/AppData/Local/Temp/sdd-work/M-cc-prompt-2-1796317861545
+
+
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
+   Start at  00:12:14
+   Duration  690ms (import 72%, tests 21%, transform 5%, worker 2%)
+
+

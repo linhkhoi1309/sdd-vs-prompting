@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "tasks",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 125206,
+    "duration_ms": 31251,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 2219,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 69203,
+        "cacheReadInputTokens": 728954,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.5894528000000001,
+        "inputTokens": 30,
+        "maxOutputTokens": 128000,
+        "outputTokens": 16679,
+        "provider": "firstParty",
+        "thinkingTokens": 564,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 3,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "I wrote `specs/001-bookings-waitlist-refunds/tasks.md`. I haven't run any task or any code. There is no `.specify/extensions.yml`, so no hooks ran.\n\n**Task counts: 17 in total**\n\n| Phase | Tasks | Count |\n|---|---|---|\n| Setup | T001 | 1 |\n| Foundational | T002–T005 | 4 |\n| US1: Book (P1) | T006–T008 | 3 |\n| US2: Cancel and refund (P2) | T009–T011 | 3 |\n| US3: List and availability (P3) | T012–T014 | 3 |\n| Polish | T015–T017 | 3 |\n\n**Parallel opportunities:** There are fewer than the template suggests, because most tasks share `src/store.ts`, `src/routes/bookings.ts` or `tests/booking-waitlist.test.ts`. The parallel ones are T014 (`src/routes/events.ts`, once T003 is done) alongside T013, and T015 (README).\n\n**Independent tests**\n- **US1:** On a capacity-2 event, three bookings give two `confirmed` and one `waitlisted` at position 1.\n- **US2:** Cancelling confirmed bookings 72h, 36h and 12h before the start gives refunds of 100, 50 and 0. Cancelling with a waitlist present promotes the first waitlisted booking.\n- **US3:** After bookings and a cancellation, the list order and the `seatsLeft` and `waitlistLength` values agree.\n\n**MVP:** Phases 1–2 plus US1.\n\n**Format:** All 17 tasks follow the `- [ ] T### [P?] [US?] description with file path` format. Setup, Foundational and Polish tasks have no story label. Constrained fields cite `data-model.md` by `Entity.field`.\n\n**Test tasks:** I included them even though the spec doesn't ask for them, because the constitution requires tests for every behaviour. New tests go in `tests/booking-waitlist.test.ts`. The existing `tests/bookings.test.ts` (public tests) and `tests/events.test.ts` are left alone.\n\nThe next step is `/speckit-implement`. `/speckit-analyze` is optional first.",
+    "result_index": 0,
+    "session_id": "5b9650f5-eb89-4ecb-bf71-139df80c6430",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 356,
+    "total_cost_usd": 0.5894528000000001,
+    "ttft_ms": 3117,
+    "ttft_stream_ms": 2218,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 15172,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 15172,
+      "cache_read_input_tokens": 221097,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 6,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 3305,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 3305,
+          "cache_read_input_tokens": 79711,
+          "input_tokens": 2,
+          "output_tokens": 746,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 4118,
+      "output_tokens_details": {
+        "thinking_tokens": 62
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "2f929d29-9295-4eb6-adfe-7c0cf6ba7f15"
+  },
+  "prompt": "/speckit-tasks",
+  "wallMs": 32487
+}

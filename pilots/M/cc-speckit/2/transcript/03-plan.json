@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "plan",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 99281,
+    "duration_ms": 44473,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 2326,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 56354,
+        "cacheReadInputTokens": 579223,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.4632926,
+        "inputTokens": 26,
+        "maxOutputTokens": 128000,
+        "outputTokens": 12198,
+        "provider": "firstParty",
+        "thinkingTokens": 73,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 9,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "I've written the plan and the design artifacts. No code has changed yet.\n\n- **Branch:** `001-bookings-waitlist-refunds`\n- **Plan:** `specs/001-bookings-waitlist-refunds/plan.md`\n- **Other artifacts**, in the same folder:\n  - `research.md`\n  - `data-model.md`\n  - `contracts/bookings-api.md`\n  - `quickstart.md`\n- **Hooks:** `.specify/extensions.yml` doesn't exist, so none ran.\n- **Constitution check:** all five principles pass, before and after design.\n\nI used the existing stack: Express 5, TypeScript and Vitest, with no new dependencies. The design extends `src/store.ts` with bookings and adds a new `src/routes/bookings.ts`, plus a new test file. The existing event tests are left alone.\n\nDecisions I made where your brief was silent:\n- **Positions and order:** waitlist positions are worked out from the bookings when read, and waitlist order follows booking ids. That avoids ties when the clock is fixed.\n- **Check order:** event exists, then input validation, then `event_started`, then `duplicate_booking`.\n- **Cancelled bookings:** they stay stored, so a second cancel returns `already_cancelled`.\n- **`POST /events` response:** it will now also include `seatsLeft` and `waitlistLength`. That is an additive change to a documented endpoint, so say if you'd rather leave it as it is.\n\nThe next step is `/speckit-tasks`.",
+    "result_index": 0,
+    "session_id": "328b04dc-66e8-4dd3-a1b1-dfa50e72ebc9",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 415,
+    "total_cost_usd": 0.4632926,
+    "ttft_ms": 3047,
+    "ttft_stream_ms": 2326,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 14820,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 14820,
+      "cache_read_input_tokens": 304421,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 10,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 5342,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 5342,
+          "cache_read_input_tokens": 64825,
+          "input_tokens": 2,
+          "output_tokens": 506,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 5560,
+      "output_tokens_details": {
+        "thinking_tokens": 39
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "c275b696-cd3b-4608-a46f-5713858013d3"
+  },
+  "prompt": "/speckit-plan Use the existing stack in this repository (Express 5, TypeScript, Vitest). Add no dependencies.",
+  "wallMs": 45649
+}

@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "propose",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 68233,
+    "duration_ms": 74246,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 2799,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 34017,
+        "cacheReadInputTokens": 234511,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.2876782,
+        "inputTokens": 14,
+        "maxOutputTokens": 128000,
+        "outputTokens": 10468,
+        "provider": "firstParty",
+        "thinkingTokens": 745,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 14,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "I created the change `add-bookings-waitlist` in `openspec/changes/add-bookings-waitlist/`, and `openspec validate --strict` passes.\n\nThe installed CLI is 0.15.0 and has no `new change`, `status`, `instructions` or `context` commands, so I wrote the artifacts by hand in the spec-driven layout. I did not run `openspec status`.\n\n**Artifacts**\n- `proposal.md` covers why, what changes, impact, and the assumptions I made where the brief is silent.\n- `specs/bookings/spec.md` has the requirements and scenarios for booking, validation errors, listing, cancellation with refund tiers, and waitlist promotion.\n- `specs/events/spec.md` has the `seatsLeft` and `waitlistLength` fields on `GET /events/:id` and `GET /events`.\n- `design.md` has the technical decisions:\n  - Bookings are stored in the in-memory `Store`.\n  - `waitlistPosition` is derived from insertion order, not stored.\n  - A new `/bookings` router handles cancel.\n  - Refund tiers use the injected `now()`.\n- `tasks.md` has 9 checkbox tasks across the store, routes, and tests/docs.\n\n**Assumptions** (also listed in `proposal.md`)\n- Booking checks run in this order: event not found, validation, `event_started`, duplicate.\n- Cancel checks run in this order: not found, `already_cancelled`, `event_started`.\n- A cancelled booking doesn't block the same email from booking again.\n- `name` and `email` are trimmed before validation and storage.\n- Exactly 48 hours before start gives a 100% refund, and exactly 24 hours gives 50%.\n- `POST /events` also returns `seatsLeft` and `waitlistLength`, for consistency.\n\nI did not touch project code. The plan is ready for review. When you're ready, ask me to apply it.",
+    "result_index": 0,
+    "session_id": "ba478d77-ee8c-4965-adef-c88e7a8a5f4e",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 506,
+    "total_cost_usd": 0.2876782,
+    "ttft_ms": 3470,
+    "ttft_stream_ms": 2799,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 34017,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 34017,
+      "cache_read_input_tokens": 234511,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 14,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 5456,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 5456,
+          "cache_read_input_tokens": 42374,
+          "input_tokens": 2,
+          "output_tokens": 639,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 10468,
+      "output_tokens_details": {
+        "thinking_tokens": 745
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "00edd31c-1b5b-47cc-bc36-b60272748030"
+  },
+  "prompt": "/openspec-propose # Feature M: bookings with a waitlist and cancellation refunds\n\nPeople can book a place at an event. When the event is full they join a waitlist. They can cancel, and the refund depends on how early they cancel.\n\n## Behaviour\n\n### Book: `POST /events/:id/bookings`\n\nBody: `{ \"name\": string, \"email\": string }`.\n\n- `201` with `{ \"data\": booking }`. A booking is `{ id, eventId, name, email, status, waitlistPosition, createdAt }`.\n- `status` is `\"confirmed\"` if the event still has a free place (confirmed bookings < `capacity`), otherwise `\"waitlisted\"`.\n- `waitlistPosition` is the 1-based place in the waitlist for a waitlisted booking, and `null` otherwise.\n- `400 validation_error` if `name` is empty or `email` does not look like an email (`something@something.something`).\n- `404 not_found` if the event does not exist.\n- `409 duplicate_booking` if the same email (compared ignoring case) already has a confirmed or waitlisted booking for this event.\n- `409 event_started` if `now()` is at or after the event's `startsAt`.\n\n### List: `GET /events/:id/bookings`\n\n- `200` with `{ \"data\": [ ...bookings ] }`: confirmed bookings first, then waitlisted bookings in waitlist order. Cancelled bookings are not listed.\n- `404 not_found` if the event does not exist.\n\n### Event details: `GET /events/:id`\n\nThe event now also has `seatsLeft` (capacity minus confirmed bookings) and `waitlistLength`. `GET /events` includes the same two fields.\n\n### Cancel: `DELETE /bookings/:bookingId`\n\n- `200` with `{ \"data\": booking }`, where the booking now has `status: \"cancelled\"`, `waitlistPosition: null` and `refundPercent`.\n- `refundPercent` for a confirmed booking, measured from `now()` to the event's `startsAt`:\n  - 48 hours or more before: `100`\n  - 24 hours or more, but less than 48 hours: `50`\n  - less than 24 hours: `0`\n- `refundPercent` is `0` for a waitlisted booking (nothing was paid).\n- When a confirmed booking is cancelled, the first waitlisted booking becomes `confirmed`, and everyone behind it moves up one place.\n- `404 not_found` if the booking does not exist.\n- `409 already_cancelled` if the booking is already cancelled.\n- `409 event_started` if `now()` is at or after the event's `startsAt`.\n\n## Constraints\n\n- Keep the existing stack (Express 5, TypeScript, Vitest). Do not add npm dependencies.\n- Keep every existing endpoint working as documented in `README.md`, apart from the change described here.\n- All time-based logic must use the injected `now()` from `createApp({ now })`.\n- Keep the response shapes `{ data: ... }` and `{ error: { code, message } }`.\n- Do not edit or delete the existing files in `tests/`. You may add tests.\n- There is nobody to answer questions during this task. Where this brief is silent, choose a reasonable behaviour and continue.",
+  "wallMs": 75340
+}

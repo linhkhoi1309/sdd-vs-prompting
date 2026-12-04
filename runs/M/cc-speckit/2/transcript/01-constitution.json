@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "constitution",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 26233,
+    "duration_ms": 30966,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 2239,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 22521,
+        "cacheReadInputTokens": 138406,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.1442652,
+        "inputTokens": 10,
+        "maxOutputTokens": 128000,
+        "outputTokens": 2648,
+        "provider": "firstParty",
+        "thinkingTokens": 67,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 5,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "I wrote the constitution to `.specify/memory/constitution.md` at version 1.0.0. I didn't re-read the file after writing it or run any checks.\n\n**Version:** 1.0.0. The file was still the unfilled template, so this is the first ratification. The Ratified and Last Amended dates are both 2026-12-04.\n\n**What's in it:** I derived the content from the repo's stack and code style, as you asked.\n- **Five principles:**\n  1. Follow the existing stack and style: TypeScript strict, ESM, Express 5, Vitest and supertest, with no new dependencies unless needed.\n  2. Layered structure: `createApp`, `Store`, a router factory per resource, and `HttpError`.\n  3. Consistent API contract: the `{data}` and `{error:{code,message}}` shapes.\n  4. Injected time, marked non-negotiable: use `now()`, never `new Date()`.\n  5. Test every behavior.\n- **Technology & Code Style Constraints:** the stack, pinned versions and import conventions.\n- **Development Workflow:** stay in scope, and run `npm test` and `npm run typecheck` before finishing.\n- **Governance:** how amendments and version bumps work.\n\n**TODOs:** none. The Sync Impact Report is an HTML comment at the top of the file. It's scratch material, so remove it before committing.\n\n**Suggested commit message:** `docs: ratify constitution v1.0.0 (existing stack and style principles)`\n\nI found no `.specify/extensions.yml`, so no hooks ran. Your input had no non-governance requests, so there is no Next Actions section.",
+    "result_index": 0,
+    "session_id": "5b9650f5-eb89-4ecb-bf71-139df80c6430",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 350,
+    "total_cost_usd": 0.1442652,
+    "ttft_ms": 3250,
+    "ttft_stream_ms": 2238,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 22521,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 22521,
+      "cache_read_input_tokens": 138406,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 10,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1651,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 1651,
+          "cache_read_input_tokens": 34683,
+          "input_tokens": 2,
+          "output_tokens": 539,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 2648,
+      "output_tokens_details": {
+        "thinking_tokens": 67
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "fa853ecd-4c45-4ab3-bb4e-23423015d093"
+  },
+  "prompt": "/speckit-constitution Follow the existing stack and code style of this repository.",
+  "wallMs": 32181
+}

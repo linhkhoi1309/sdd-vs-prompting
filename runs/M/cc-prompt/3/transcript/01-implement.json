@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "implement",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 47015,
+    "duration_ms": 60785,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 1975,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 23506,
+        "cacheReadInputTokens": 271037,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.2123874,
+        "inputTokens": 18,
+        "maxOutputTokens": 128000,
+        "outputTokens": 6412,
+        "provider": "firstParty",
+        "thinkingTokens": 330,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 9,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "Bookings, the waitlist and cancellation refunds are implemented. `tsc --noEmit` is clean and all 12 tests pass: the 9 existing ones plus 3 I added in `tests/bookings-extra.test.ts`.\n\n- **New endpoints:** `POST` and `GET /events/:id/bookings`, and `DELETE /bookings/:bookingId`, with the error codes and refund tiers from the brief.\n- **Waitlist:** a waitlisted booking's `waitlistPosition` is calculated whenever it is returned, not stored. When a confirmed booking is cancelled, the first waitlisted one becomes confirmed and the rest move up automatically.\n- **Event fields:** `GET /events` and `GET /events/:id` now include `seatsLeft` and `waitlistLength`.\n- **Code layout:** I added a `BookingStore` class to `src/store.ts` and a new `src/routes/bookings.ts`. `src/app.ts` and `src/routes/events.ts` are wired to use them.\n- **Clock:** every time check goes through the injected `now()`.\n\nWhere the brief was silent:\n- **Name and email:** these are trimmed before they are validated and stored.\n- **Check order on booking:** a duplicate email returns `409 duplicate_booking` before the started-event check, so a duplicate on an event that has already started gets `duplicate_booking`, not `event_started`.\n- **Cancelling:** a cancelled booking's email can book the same event again, since only confirmed and waitlisted bookings count as duplicates.\n\nI didn't update `README.md` for the new endpoints.",
+    "result_index": 0,
+    "session_id": "2d36f1c6-6a81-4687-9b32-9423f478a3ed",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 196,
+    "total_cost_usd": 0.2123874,
+    "ttft_ms": 2627,
+    "ttft_stream_ms": 1975,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 23506,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 23506,
+      "cache_read_input_tokens": 271037,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 18,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 237,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 237,
+          "cache_read_input_tokens": 37082,
+          "input_tokens": 2,
+          "output_tokens": 537,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 6412,
+      "output_tokens_details": {
+        "thinking_tokens": 330
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "f8dd8094-e00a-4916-b117-7d08c53f5bbb"
+  },
+  "prompt": "# Feature M: bookings with a waitlist and cancellation refunds\n\nPeople can book a place at an event. When the event is full they join a waitlist. They can cancel, and the refund depends on how early they cancel.\n\n## Behaviour\n\n### Book: `POST /events/:id/bookings`\n\nBody: `{ \"name\": string, \"email\": string }`.\n\n- `201` with `{ \"data\": booking }`. A booking is `{ id, eventId, name, email, status, waitlistPosition, createdAt }`.\n- `status` is `\"confirmed\"` if the event still has a free place (confirmed bookings < `capacity`), otherwise `\"waitlisted\"`.\n- `waitlistPosition` is the 1-based place in the waitlist for a waitlisted booking, and `null` otherwise.\n- `400 validation_error` if `name` is empty or `email` does not look like an email (`something@something.something`).\n- `404 not_found` if the event does not exist.\n- `409 duplicate_booking` if the same email (compared ignoring case) already has a confirmed or waitlisted booking for this event.\n- `409 event_started` if `now()` is at or after the event's `startsAt`.\n\n### List: `GET /events/:id/bookings`\n\n- `200` with `{ \"data\": [ ...bookings ] }`: confirmed bookings first, then waitlisted bookings in waitlist order. Cancelled bookings are not listed.\n- `404 not_found` if the event does not exist.\n\n### Event details: `GET /events/:id`\n\nThe event now also has `seatsLeft` (capacity minus confirmed bookings) and `waitlistLength`. `GET /events` includes the same two fields.\n\n### Cancel: `DELETE /bookings/:bookingId`\n\n- `200` with `{ \"data\": booking }`, where the booking now has `status: \"cancelled\"`, `waitlistPosition: null` and `refundPercent`.\n- `refundPercent` for a confirmed booking, measured from `now()` to the event's `startsAt`:\n  - 48 hours or more before: `100`\n  - 24 hours or more, but less than 48 hours: `50`\n  - less than 24 hours: `0`\n- `refundPercent` is `0` for a waitlisted booking (nothing was paid).\n- When a confirmed booking is cancelled, the first waitlisted booking becomes `confirmed`, and everyone behind it moves up one place.\n- `404 not_found` if the booking does not exist.\n- `409 already_cancelled` if the booking is already cancelled.\n- `409 event_started` if `now()` is at or after the event's `startsAt`.\n\n## Constraints\n\n- Keep the existing stack (Express 5, TypeScript, Vitest). Do not add npm dependencies.\n- Keep every existing endpoint working as documented in `README.md`, apart from the change described here.\n- All time-based logic must use the injected `now()` from `createApp({ now })`.\n- Keep the response shapes `{ data: ... }` and `{ error: { code, message } }`.\n- Do not edit or delete the existing files in `tests/`. You may add tests.\n- There is nobody to answer questions during this task. Where this brief is silent, choose a reasonable behaviour and continue.\n\nImplement this feature in this repository now.",
+  "wallMs": 62002
+}
