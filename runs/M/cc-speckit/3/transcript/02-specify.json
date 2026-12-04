@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "specify",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 82684,
+    "duration_ms": 62133,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 1821,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 45172,
+        "cacheReadInputTokens": 344364,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.37098679999999995,
+        "inputTokens": 18,
+        "maxOutputTokens": 128000,
+        "outputTokens": 12139,
+        "provider": "firstParty",
+        "thinkingTokens": 278,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 7,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "The spec is written and passes every item on the quality checklist. I didn't run `npm test` or `npm run typecheck`. This step only writes spec files.\n\n- **Feature directory:** `specs/001-bookings-waitlist-refunds`\n- **Spec file:** `specs/001-bookings-waitlist-refunds/spec.md`\n- **Checklist:** `specs/001-bookings-waitlist-refunds/checklists/requirements.md`, with all 16 items passing and no `[NEEDS CLARIFICATION]` markers. I also wrote `.specify/feature.json` so later commands can find the feature directory.\n\n**What the spec covers:**\n- **Stories:** four user stories: booking, cancelling with a refund, waitlist promotion, and listing bookings and availability.\n- **Requirements:** 18 functional requirements and 5 success criteria.\n\n**Where the brief was silent, I chose these:**\n- When several checks fail at once, the order is: unknown event or booking, then validation, then duplicate, then started.\n- A person can rebook after cancelling and goes to the back of any waitlist.\n- The refund is only reported, not processed, and nobody is notified when they are promoted from the waitlist.\n\n**Hooks and branch:** there is no `.specify/extensions.yml`, so no hooks ran and no git branch was created. The `001-bookings-waitlist-refunds` branch name in the spec is only a label.\n\n**Shell note:** my first attempt to write the files in one shell command failed with a quoting error, so I used the Write tool instead. Nothing was left half-written.\n\nThe next step is `/speckit-plan`. `/speckit-clarify` isn't needed, since nothing is left open.",
+    "result_index": 0,
+    "session_id": "706125d0-d434-4718-9e78-9618215fe2a6",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 226,
+    "total_cost_usd": 0.37098679999999995,
+    "ttft_ms": 3097,
+    "ttft_stream_ms": 1821,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 24183,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 24183,
+      "cache_read_input_tokens": 238624,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 10,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4709,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 4709,
+          "cache_read_input_tokens": 54276,
+          "input_tokens": 2,
+          "output_tokens": 562,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 9595,
+      "output_tokens_details": {
+        "thinking_tokens": 219
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "f32ab252-587a-4c15-931c-f73910c170dc"
+  },
+  "prompt": "/speckit-specify # Feature M: bookings with a waitlist and cancellation refunds\n\nPeople can book a place at an event. When the event is full they join a waitlist. They can cancel, and the refund depends on how early they cancel.\n\n## Behaviour\n\n### Book: `POST /events/:id/bookings`\n\nBody: `{ \"name\": string, \"email\": string }`.\n\n- `201` with `{ \"data\": booking }`. A booking is `{ id, eventId, name, email, status, waitlistPosition, createdAt }`.\n- `status` is `\"confirmed\"` if the event still has a free place (confirmed bookings < `capacity`), otherwise `\"waitlisted\"`.\n- `waitlistPosition` is the 1-based place in the waitlist for a waitlisted booking, and `null` otherwise.\n- `400 validation_error` if `name` is empty or `email` does not look like an email (`something@something.something`).\n- `404 not_found` if the event does not exist.\n- `409 duplicate_booking` if the same email (compared ignoring case) already has a confirmed or waitlisted booking for this event.\n- `409 event_started` if `now()` is at or after the event's `startsAt`.\n\n### List: `GET /events/:id/bookings`\n\n- `200` with `{ \"data\": [ ...bookings ] }`: confirmed bookings first, then waitlisted bookings in waitlist order. Cancelled bookings are not listed.\n- `404 not_found` if the event does not exist.\n\n### Event details: `GET /events/:id`\n\nThe event now also has `seatsLeft` (capacity minus confirmed bookings) and `waitlistLength`. `GET /events` includes the same two fields.\n\n### Cancel: `DELETE /bookings/:bookingId`\n\n- `200` with `{ \"data\": booking }`, where the booking now has `status: \"cancelled\"`, `waitlistPosition: null` and `refundPercent`.\n- `refundPercent` for a confirmed booking, measured from `now()` to the event's `startsAt`:\n  - 48 hours or more before: `100`\n  - 24 hours or more, but less than 48 hours: `50`\n  - less than 24 hours: `0`\n- `refundPercent` is `0` for a waitlisted booking (nothing was paid).\n- When a confirmed booking is cancelled, the first waitlisted booking becomes `confirmed`, and everyone behind it moves up one place.\n- `404 not_found` if the booking does not exist.\n- `409 already_cancelled` if the booking is already cancelled.\n- `409 event_started` if `now()` is at or after the event's `startsAt`.\n\n## Constraints\n\n- Keep the existing stack (Express 5, TypeScript, Vitest). Do not add npm dependencies.\n- Keep every existing endpoint working as documented in `README.md`, apart from the change described here.\n- All time-based logic must use the injected `now()` from `createApp({ now })`.\n- Keep the response shapes `{ data: ... }` and `{ error: { code, message } }`.\n- Do not edit or delete the existing files in `tests/`. You may add tests.\n- There is nobody to answer questions during this task. Where this brief is silent, choose a reasonable behaviour and continue.",
+  "wallMs": 63405
+}

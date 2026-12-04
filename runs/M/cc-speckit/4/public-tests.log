@@ -1,0 +1,14 @@
+
+> events-api@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Khoi/AppData/Local/Temp/sdd-work/M-cc-speckit-4-1796365241047
+
+
+ Test Files  3 passed (3)
+      Tests  36 passed (36)
+   Start at  13:25:42
+   Duration  830ms (import 60%, tests 34%, transform 5%, worker 1%)
+
+

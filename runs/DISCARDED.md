@@ -1,1 +1,0 @@
-- 2026-12-03T17:24:40.189Z M/cc-speckit/3: usage limit hit at step "converge-1"; redo after reset. Work dir: C:\Users\Khoi\AppData\Local\Temp\sdd-work\M-cc-speckit-3-1796318409269

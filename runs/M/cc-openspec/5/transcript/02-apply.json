@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "apply",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 116921,
+    "duration_ms": 56981,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 2834,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 49783,
+        "cacheReadInputTokens": 651427,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.5093674,
+        "inputTokens": 30,
+        "maxOutputTokens": 128000,
+        "outputTokens": 17989,
+        "provider": "firstParty",
+        "thinkingTokens": 480,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 13,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "## Implementation Complete\n\n**Change:** add-bookings-waitlist (schema: spec-driven)\n**Progress:** 9/9 tasks complete\n\nI checked the work with `npx tsc --noEmit`, which is clean, and `npm test`, where all 18 tests pass. That includes the given public tests, the existing events tests, and my new `tests/bookings-waitlist.test.ts`. I didn't edit the existing test files.\n\n### What changed\n- **`src/store.ts`:**\n  - Added booking storage and an event view with `seatsLeft` and `waitlistLength`.\n  - `waitlistPosition` is derived on read from creation order.\n  - Cancelling a confirmed booking promotes the first waitlisted one.\n- **`src/routes/events.ts`:**\n  - Event responses (`GET /events`, `GET /events/:id`, `POST /events`) use the event view.\n  - Added `GET` and `POST /events/:id/bookings`, with validation, duplicate detection ignoring case, and the `event_started` check.\n- **`src/routes/bookings.ts`** (new, mounted in `src/app.ts`): `DELETE /bookings/:bookingId` with refund tiers (100% at 48h or more, 50% at 24h or more, otherwise 0%; waitlisted bookings always 0%).\n- **`README.md`:** updated the API table and the event and booking shapes.\n- **`tasks.md`:** all boxes ticked, and `openspec validate --strict` passes.\n\nAll time logic uses the injected `now()`, and I added no dependencies.\n\nReview the work, then ask me to archive the change.",
+    "result_index": 0,
+    "session_id": "71672d78-0560-432c-9222-c920218a856d",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 253,
+    "total_cost_usd": 0.5093674,
+    "ttft_ms": 3224,
+    "ttft_stream_ms": 2834,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 16631,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 16631,
+      "cache_read_input_tokens": 333230,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 12,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 865,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 865,
+          "cache_read_input_tokens": 62731,
+          "input_tokens": 2,
+          "output_tokens": 541,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 8400,
+      "output_tokens_details": {
+        "thinking_tokens": 66
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "87da26c9-90e6-4c0b-8cff-6a5ab1676860"
+  },
+  "prompt": "/openspec-apply-change",
+  "wallMs": 58290
+}

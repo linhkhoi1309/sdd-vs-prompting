@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "apply",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 120042,
+    "duration_ms": 53439,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 2716,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 51406,
+        "cacheReadInputTokens": 612898,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.5148996000000001,
+        "inputTokens": 28,
+        "maxOutputTokens": 128000,
+        "outputTokens": 18664,
+        "provider": "firstParty",
+        "thinkingTokens": 531,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 14,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "## Implementation Complete\n\n**Change:** add-event-bookings (schema: spec-driven)\n**Progress:** 9/9 tasks complete\n\n`npm test` passes (19 tests, including the public booking tests and my new ones), and `npm run typecheck` is clean. Existing test files are unchanged.\n\nCompleted this session:\n- **`src/store.ts`:** booking storage and the booking queries. Cancelling a confirmed booking promotes the first waitlisted one. Waitlist position, `seatsLeft` and `waitlistLength` are computed on demand.\n- **`src/routes/bookings.ts` (new):** `POST` and `GET /events/:id/bookings`, and `DELETE /bookings/:bookingId` with the 100/50/0 refund tiers. Everything uses the injected `now()`.\n- **`src/routes/events.ts`, `src/app.ts`:** event responses now include `seatsLeft` and `waitlistLength`, and the new routers are mounted.\n- **`tests/bookings-extra.test.ts` (new):** covers the waitlist, promotion, duplicates, refund boundaries, event started, the 404 and validation errors, and the event list fields.\n- **`README.md`:** the new endpoints and fields are documented.\n\nThe check order and refund boundaries follow the assumptions in `proposal.md`. Review the change, then ask me to archive it.",
+    "result_index": 0,
+    "session_id": "ef567e9d-f2b0-478c-be1d-b55008afd065",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 219,
+    "total_cost_usd": 0.5148996000000001,
+    "ttft_ms": 3400,
+    "ttft_stream_ms": 2716,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 16517,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 16517,
+      "cache_read_input_tokens": 291991,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 10,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1157,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 1157,
+          "cache_read_input_tokens": 64062,
+          "input_tokens": 2,
+          "output_tokens": 461,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 7970,
+      "output_tokens_details": {
+        "thinking_tokens": 48
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "4921d5e9-b87e-40d4-b14a-f6eca4c1ca80"
+  },
+  "prompt": "/openspec-apply-change",
+  "wallMs": 54655
+}

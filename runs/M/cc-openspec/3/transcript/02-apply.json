@@ -1,0 +1,104 @@
+{
+  "exitCode": 0,
+  "name": "apply",
+  "output": {
+    "api_error_status": null,
+    "duration_api_ms": 104767,
+    "duration_ms": 55613,
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "fast_mode_state": "off",
+    "first_content_frame_ms": 1971,
+    "is_error": false,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "cacheCreationInputTokens": 48512,
+        "cacheReadInputTokens": 520658,
+        "canonicalModel": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "costBasis": "list",
+        "costUSD": 0.4646176,
+        "inputTokens": 24,
+        "maxOutputTokens": 128000,
+        "outputTokens": 16639,
+        "provider": "firstParty",
+        "thinkingTokens": 647,
+        "webSearchRequests": 0
+      }
+    },
+    "num_turns": 13,
+    "permission_denials": [],
+    "queued_turn_count": 0,
+    "result": "## Implementation Complete\n\n**Change:** `add-bookings-waitlist` (schema: spec-driven)\n**Progress:** 8/8 tasks complete\n\nThe `openspec` CLI here (0.15.0) has no `status` or `instructions` commands, so I worked from `tasks.md` directly and ticked the checkboxes myself.\n\n### Completed\n- **Store** (`src/store.ts`): added bookings, a count by status, the waitlist in order, and cancel with promotion of the first waitlisted booking. Waitlist positions are computed when read, so promotion moves everyone up automatically.\n- **Routes** (`src/routes/bookings.ts`, `src/app.ts`):\n  - `POST` and `GET /events/:id/bookings`, and `DELETE /bookings/:bookingId`, are in place.\n  - They follow the specified validation, error codes, 48h/24h refund tiers and promotion.\n  - Time checks use the injected `now()`.\n- **Events** (`src/routes/events.ts`): `GET /events` and `GET /events/:id` now include `seatsLeft` and `waitlistLength`.\n- **Tests and docs**: I added `tests/bookings-waitlist.test.ts` and left the existing test files alone. It covers the 48h and 24h refund boundaries, promotion and moving up, case-insensitive duplicates and rebooking after cancel, and the error cases. `README.md` is updated.\n\n### Verification\n- `npx tsc --noEmit` is clean.\n- `npm test` passes, 14 of 14.\n- `openspec validate add-bookings-waitlist --strict` passes.\n\nAll tracked tasks are complete. Review the work, then ask me to archive the change when you're ready.",
+    "result_index": 0,
+    "session_id": "9080face-32ed-4420-a83d-c51bccaebfa6",
+    "stop_reason": "end_turn",
+    "subagent_stats": {
+      "by_type": {},
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "system": 0,
+        "user": 0
+      },
+      "max_depth": 0,
+      "refused": {
+        "budget": 0,
+        "concurrency_limit": 0,
+        "depth_limit": 0
+      },
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "spawned": 0,
+      "spawned_by_subagents": 0,
+      "started_in_background": 0
+    },
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "time_to_request_ms": 211,
+    "total_cost_usd": 0.4646176,
+    "ttft_ms": 2537,
+    "ttft_stream_ms": 1971,
+    "type": "result",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 16305,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 16305,
+      "cache_read_input_tokens": 275925,
+      "fallback_credit": null,
+      "inference_geo": "global",
+      "input_tokens": 10,
+      "iterations": [
+        {
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 777,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "cache_creation_input_tokens": 777,
+          "cache_read_input_tokens": 61548,
+          "input_tokens": 2,
+          "output_tokens": 576,
+          "type": "message"
+        }
+      ],
+      "output_tokens": 7662,
+      "output_tokens_details": {
+        "thinking_tokens": 79
+      },
+      "server_tool_use": {
+        "web_fetch_requests": 0,
+        "web_search_requests": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    },
+    "uuid": "5256cd93-4711-4600-aa8d-926adb60ffac"
+  },
+  "prompt": "/openspec-apply-change",
+  "wallMs": 56926
+}

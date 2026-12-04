@@ -4,27 +4,27 @@
       "cc-openspec": {
         "activeMinutes": {
           "max": 2.57,
-          "median": 2.46,
-          "min": 2.35,
-          "n": 2,
-          "q1": 2.41,
-          "q3": 2.51
+          "median": 2.24,
+          "min": 2.08,
+          "n": 5,
+          "q1": 2.21,
+          "q3": 2.35
         },
         "codeLines": {
-          "max": 152,
-          "median": 146.5,
+          "max": 155,
+          "median": 152,
           "min": 141,
-          "n": 2,
-          "q1": 143.75,
-          "q3": 149.25
+          "n": 5,
+          "q1": 149,
+          "q3": 153
         },
         "costUsd": {
           "max": 0.87,
-          "median": 0.84,
-          "min": 0.81,
-          "n": 2,
-          "q1": 0.83,
-          "q3": 0.86
+          "median": 0.81,
+          "min": 0.73,
+          "n": 5,
+          "q1": 0.8,
+          "q3": 0.83
         },
         "credits": null,
         "family": "claude-code",
@@ -32,7 +32,7 @@
           "max": 0,
           "median": 0,
           "min": 0,
-          "n": 2,
+          "n": 5,
           "q1": 0,
           "q3": 0
         },
@@ -40,56 +40,59 @@
           "max": 100,
           "median": 100,
           "min": 100,
-          "n": 2,
+          "n": 5,
           "q1": 100,
           "q3": 100
         },
-        "publicGreen": 2,
+        "publicGreen": 5,
         "runs": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "specLines": {
-          "max": 155,
+          "max": 171,
           "median": 155,
-          "min": 155,
-          "n": 2,
+          "min": 152,
+          "n": 5,
           "q1": 155,
-          "q3": 155
+          "q3": 156
         },
         "tokensTotal": {
           "max": 838521,
-          "median": 754216.5,
-          "min": 669912,
-          "n": 2,
-          "q1": 712064.25,
-          "q3": 796368.75
+          "median": 682996,
+          "min": 585833,
+          "n": 5,
+          "q1": 669912,
+          "q3": 719229
         }
       },
       "cc-prompt": {
         "activeMinutes": {
           "max": 1.17,
-          "median": 1.06,
-          "min": 0.85,
-          "n": 3,
-          "q1": 0.96,
-          "q3": 1.12
+          "median": 0.98,
+          "min": 0.81,
+          "n": 5,
+          "q1": 0.85,
+          "q3": 1.06
         },
         "codeLines": {
-          "max": 136,
+          "max": 161,
           "median": 120,
-          "min": 116,
-          "n": 3,
-          "q1": 118,
-          "q3": 128
+          "min": 105,
+          "n": 5,
+          "q1": 116,
+          "q3": 136
         },
         "costUsd": {
           "max": 0.22,
-          "median": 0.21,
+          "median": 0.2,
           "min": 0.17,
-          "n": 3,
-          "q1": 0.19,
-          "q3": 0.22
+          "n": 5,
+          "q1": 0.17,
+          "q3": 0.21
         },
         "credits": null,
         "family": "claude-code",
@@ -97,7 +100,7 @@
           "max": 0,
           "median": 0,
           "min": 0,
-          "n": 3,
+          "n": 5,
           "q1": 0,
           "q3": 0
         },
@@ -105,57 +108,59 @@
           "max": 100,
           "median": 100,
           "min": 97.22,
-          "n": 3,
-          "q1": 98.61,
+          "n": 5,
+          "q1": 100,
           "q3": 100
         },
-        "publicGreen": 3,
+        "publicGreen": 5,
         "runs": [
           1,
           2,
-          3
+          3,
+          4,
+          5
         ],
         "specLines": {
           "max": 0,
           "median": 0,
           "min": 0,
-          "n": 3,
+          "n": 5,
           "q1": 0,
           "q3": 0
         },
         "tokensTotal": {
           "max": 304450,
-          "median": 300973,
+          "median": 196051,
           "min": 154609,
-          "n": 3,
-          "q1": 227791,
-          "q3": 302711.5
+          "n": 5,
+          "q1": 188219,
+          "q3": 300973
         }
       },
       "cc-speckit": {
         "activeMinutes": {
-          "max": 4.54,
-          "median": 4.22,
+          "max": 4.94,
+          "median": 4.81,
           "min": 3.91,
-          "n": 2,
-          "q1": 4.07,
-          "q3": 4.38
+          "n": 5,
+          "q1": 4.54,
+          "q3": 4.82
         },
         "codeLines": {
-          "max": 152,
-          "median": 150,
+          "max": 165,
+          "median": 158,
           "min": 148,
-          "n": 2,
-          "q1": 149,
-          "q3": 151
+          "n": 5,
+          "q1": 152,
+          "q3": 162
         },
         "costUsd": {
-          "max": 3.64,
-          "median": 3.5,
+          "max": 4.16,
+          "median": 3.8,
           "min": 3.36,
-          "n": 2,
-          "q1": 3.43,
-          "q3": 3.57
+          "n": 5,
+          "q1": 3.64,
+          "q3": 3.98
         },
         "credits": null,
         "family": "claude-code",
@@ -163,7 +168,7 @@
           "max": 0,
           "median": 0,
           "min": 0,
-          "n": 2,
+          "n": 5,
           "q1": 0,
           "q3": 0
         },
@@ -171,30 +176,33 @@
           "max": 100,
           "median": 100,
           "min": 100,
-          "n": 2,
+          "n": 5,
           "q1": 100,
           "q3": 100
         },
-        "publicGreen": 2,
+        "publicGreen": 5,
         "runs": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "specLines": {
-          "max": 589,
-          "median": 574.5,
-          "min": 560,
-          "n": 2,
-          "q1": 567.25,
-          "q3": 581.75
+          "max": 626,
+          "median": 589,
+          "min": 540,
+          "n": 5,
+          "q1": 560,
+          "q3": 621
         },
         "tokensTotal": {
-          "max": 1943350,
-          "median": 1835313.5,
+          "max": 2253872,
+          "median": 2073247,
           "min": 1727277,
-          "n": 2,
-          "q1": 1781295.25,
-          "q3": 1889331.75
+          "n": 5,
+          "q1": 1943350,
+          "q3": 2108229
         }
       }
     }
@@ -206,8 +214,8 @@
         "family": "claude-code",
         "fixRoundsDelta": 0,
         "hiddenPassPctPoints": 0,
-        "minutesRatio": 2.32,
-        "tokensRatio": 2.51,
+        "minutesRatio": 2.29,
+        "tokensRatio": 3.48,
         "vs": "cc-prompt"
       },
       "cc-speckit": {
@@ -215,11 +223,11 @@
         "family": "claude-code",
         "fixRoundsDelta": 0,
         "hiddenPassPctPoints": 0,
-        "minutesRatio": 3.98,
-        "tokensRatio": 6.1,
+        "minutesRatio": 4.91,
+        "tokensRatio": 10.58,
         "vs": "cc-prompt"
       }
     }
   },
-  "runCount": 7
+  "runCount": 15
 }

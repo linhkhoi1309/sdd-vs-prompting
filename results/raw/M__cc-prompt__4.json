@@ -1,0 +1,178 @@
+{
+  "activeMinutes": 0.98,
+  "arm": "cc-prompt",
+  "costUsd": 0.1986,
+  "credits": null,
+  "family": "claude-code",
+  "feature": "M",
+  "fixRounds": 0,
+  "hidden": {
+    "applied": true,
+    "applyError": null,
+    "loadErrors": 0,
+    "passPct": 100,
+    "passed": 36,
+    "tests": [
+      {
+        "name": "M: booking a rejected booking takes no place",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking accepts booking one minute before the start",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking each event has its own capacity",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking fills the capacity, then waitlists in order 1, 2",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects a duplicate of a waitlisted booking",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects a missing name",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects an email without a dot after the @",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects an email without an @",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects an empty name",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects booking exactly at the start time",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking rejects the same email again, ignoring case",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking returns 404 for an unknown event",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking returns a confirmed booking with every field",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking the same email may book a different event",
+        "status": "passed"
+      },
+      {
+        "name": "M: booking the same email may book again after cancelling",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation a later booking after a promotion joins the end of the waitlist",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation cancelling a waitlisted booking moves those behind it up, without promoting anyone",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation cancelling with no waitlist frees a seat",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation promotes the first waitlisted booking and moves the rest up",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation refunds 0% for a waitlisted booking even weeks ahead",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation refunds 0% just under 24 hours before",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation refunds 100% at exactly 48 hours before",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation refunds 50% at exactly 24 hours before",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation refunds 50% just under 48 hours before",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation rejects cancelling once the event has started",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation rejects cancelling twice",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation returns 404 for an unknown booking",
+        "status": "passed"
+      },
+      {
+        "name": "M: cancellation returns the cancelled booking",
+        "status": "passed"
+      },
+      {
+        "name": "M: existing endpoints still work POST /events still validates its input",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details a new event has every seat left and no waitlist",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details an event with no bookings lists []",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details does not list cancelled bookings",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details GET /events includes seatsLeft and waitlistLength",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details GET /events/:id counts confirmed seats and the waitlist",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details lists confirmed first, then the waitlist in order",
+        "status": "passed"
+      },
+      {
+        "name": "M: listing and event details returns 404 when listing an unknown event",
+        "status": "passed"
+      }
+    ],
+    "total": 36
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5-5",
+  "patch": {
+    "codeLines": 105,
+    "filesChanged": 4,
+    "otherLines": 0,
+    "specLines": 0,
+    "testLines": 28
+  },
+  "publicGreen": true,
+  "run": 4,
+  "tokensTotal": 196051,
+  "toolVersions": {
+    "claudeCode": "2.1.289 (Claude Code)"
+  }
+}
