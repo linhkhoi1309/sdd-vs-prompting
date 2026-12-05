@@ -5,6 +5,8 @@ Team: Luong Linh Khoi (23127396), Nguyen Hoang Gia Bao (23127157).
 
 **Question.** On the same feature, in the same starter app, does writing the spec first (Spec Kit or OpenSpec in Claude Code, Spec mode in Kiro) raise the share of hidden acceptance tests passing (%) and cut the fix rounds, compared with prompting the same agent directly? What does it cost in tokens/credits and minutes? The study is in [REPORT.md](REPORT.md).
 
+**Status (2026-12-05, final).** Claude Code: 30 of 30 runs (S and M). Kiro: 1 of 20 runs (one `kiro-vibe` run on M); the Kiro runs stopped when the team's Kiro credits ran out and no more could be bought (REPORT.md §6.1).
+
 ## Re-run the measurement (no API key, no cost)
 
 Requirements: Node.js **≥ 22.20** (we used the version in `.nvmrc`), git.
@@ -33,8 +35,8 @@ Grading is deterministic: the hidden tests use a fixed injected clock, no networ
 | Claude Code | `cc-prompt` | brief pasted as one prompt (**baseline**) | headless, `harness/run-agent.mjs` |
 | Claude Code | `cc-speckit` | Spec Kit: constitution → specify → plan → tasks → implement → converge | headless |
 | Claude Code | `cc-openspec` | OpenSpec: propose → apply | headless |
-| Kiro | `kiro-vibe` | Vibe chat, brief as one prompt (**baseline**) | by hand in the Kiro IDE |
-| Kiro | `kiro-spec` | Spec session: requirements → design → tasks | by hand in the Kiro IDE |
+| Kiro | `kiro-vibe` | Default agent (CLI alias `vibe`), brief as one prompt (**baseline**) | headless, `harness/run-kiro.mjs` |
+| Kiro | `kiro-spec` | Spec session: requirements → design → tasks | headless, `harness/run-kiro.mjs` |
 
 Within a family only the workflow changes: same model, same machine, same brief, same public tests, same fix-round rule. Gains are computed only within a family. The two families are never compared head to head. The full list of what was held fixed is in REPORT.md.
 
@@ -57,7 +59,15 @@ A run cut short by a usage limit is discarded and logged in `runs/DISCARDED.md`,
 
 On Windows, agents sometimes stop their test server with `taskkill /F /IM node.exe`, which kills every Node process, the harness included. So the live scripts re-run themselves under a renamed copy of Node (`.tmp/sdd-node.exe`) that this command cannot match. If your terminal returns early, the run carries on and still saves.
 
-### Kiro runs (manual)
+### Kiro runs
+
+Headless, with a logged-in `kiro-cli` (uses that account's credits):
+
+```bash
+npm run measure:live:kiro -- --feature M --arm kiro-spec --run 2 --model claude-sonnet-5.5
+```
+
+By hand in the Kiro IDE (fallback):
 
 ```bash
 npm run workdir -- --feature M --arm kiro-spec --run 1      # prints the folder, the text to paste and the steps
