@@ -1,0 +1,342 @@
+diff --git a/README.md b/README.md
+index 4f03984..0bd80f1 100644
+--- a/README.md
++++ b/README.md
+@@ -15,10 +15,22 @@ Every error response is `{ "error": { "code": string, "message": string } }`.
+ 
+ | Method | Path | Success | Errors |
+ |---|---|---|---|
+-| GET | `/events` | 200, events sorted by `startsAt` | |
++| GET | `/events` | 200, `{ data, page: { limit, offset, total } }`, events sorted by `startsAt` then `id` | 400 `validation_error` |
+ | POST | `/events` | 201, the created event | 400 `validation_error`, 400 `invalid_json` |
+ | GET | `/events/:id` | 200, the event | 404 `not_found` |
+ 
++`GET /events` query parameters (all optional):
++
++| Parameter | Meaning | Default | Valid values |
++|---|---|---|---|
++| `limit` | Maximum events returned | 10 | integer 1–50 |
++| `offset` | Matching events to skip | 0 | integer ≥ 0 |
++| `q` | Title contains text, ignoring case | none | non-empty string |
++| `from` | `startsAt` at or after this time | none | ISO 8601 date-time with `Z` or offset |
++| `to` | `startsAt` strictly before this time | none | ISO 8601 date-time with `Z` or offset |
++
++Filters combine with AND. `page.total` is the number of matches before `limit`/`offset`. Any invalid parameter, or `from` later than `to`, returns 400 `validation_error`.
++
+ Event: `{ id, title, startsAt, capacity, createdAt }`. Times are ISO 8601 strings in UTC.
+ 
+ ## Code layout
+diff --git a/openspec/changes/add-event-list-pagination-filtering/.openspec.yaml b/openspec/changes/add-event-list-pagination-filtering/.openspec.yaml
+new file mode 100644
+index 0000000..2ad7578
+--- /dev/null
++++ b/openspec/changes/add-event-list-pagination-filtering/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++created: 2026-12-04
+diff --git a/openspec/changes/add-event-list-pagination-filtering/design.md b/openspec/changes/add-event-list-pagination-filtering/design.md
+new file mode 100644
+index 0000000..faf4853
+--- /dev/null
++++ b/openspec/changes/add-event-list-pagination-filtering/design.md
+@@ -0,0 +1,24 @@
++## Context
++
++`GET /events` currently returns `store.listEvents()`, which is already sorted by `startsAt` then numeric `id`. Validation errors use `HttpError(400, 'validation_error', ...)`. In Express 5, `req.query` values can be strings, arrays or nested objects.
++
++## Goals / Non-Goals
++
++**Goals:** pagination, filtering and validation per the spec, with no new dependencies and no change to other endpoints.
++**Non-Goals:** cursor pagination, other sort orders, filtering on other fields, persistence.
++
++## Decisions
++
++- **Parse in the route, filter in the route.** A `parseListQuery(req.query)` function in `src/routes/events.ts` returns `{ limit, offset, q, from, to }` or throws `HttpError`. `Store.listEvents` stays unchanged; the route filters the sorted array and slices it. The store is in-memory, so `total` is just the filtered length.
++- **Strict integer parsing** with `/^\d+$/` and then a range check for `limit` and `offset`. This rejects `1.5`, `-1`, `1e1`, empty and whitespace.
++- **Dates:** require an ISO 8601 date-time with `T` and an explicit `Z` or numeric offset (regex check, then `Date.parse` and an `isNaN` check). This avoids `Date.parse` leniency such as `2027` or locale-style strings. Compare as epoch milliseconds, not strings, so non-UTC offsets work. Assumption: date-only values and zone-less date-times are rejected, since they are not unambiguous instants.
++- **`q`:** reject the empty string; do not trim, so a whitespace-only value is non-empty and matches literally. Case-insensitive match via `toLowerCase()` on both sides.
++- **Repeated parameters** (array or object values) are rejected with 400 rather than silently picking one.
++- **Unknown parameters are ignored**, since the brief is silent.
++- **Stored `startsAt`** is normalized to ISO UTC by `POST /events`, so `Date.parse(startsAt)` is safe.
++- **Time:** the feature needs no current time, so neither `now()` nor `new Date()` is used for "now".
++
++## Risks / Trade-offs
++
++- The response change (`page` added, default limit 10) is breaking but required by the brief; it is documented in the README.
++- The strict date check may reject some valid ISO forms (for example basic format `20270401T100000Z`). This is acceptable; the spec requires extended-format date-times.
+diff --git a/openspec/changes/add-event-list-pagination-filtering/proposal.md b/openspec/changes/add-event-list-pagination-filtering/proposal.md
+new file mode 100644
+index 0000000..6ad46e5
+--- /dev/null
++++ b/openspec/changes/add-event-list-pagination-filtering/proposal.md
+@@ -0,0 +1,25 @@
++## Why
++
++`GET /events` returns every event in one response, which does not scale and gives clients no way to find events by title or time window. Pagination and filtering make the list usable.
++
++## What Changes
++
++- `GET /events` accepts optional query parameters `limit` (default 10, 1–50), `offset` (default 0, ≥ 0), `q` (case-insensitive title substring, non-empty), `from` (`startsAt` ≥, ISO 8601) and `to` (`startsAt` <, ISO 8601).
++- Filters combine with AND; order stays `startsAt` then numeric `id`.
++- **BREAKING**: the response gains a `page` object: `{ data: [...], page: { limit, offset, total } }`. `total` counts matches before `limit`/`offset`. Because the default limit is 10, clients that relied on receiving all events now get at most 10.
++- Invalid parameters (wrong type, out of range, unparseable date, empty `q`, `from` later than `to`) return `400 validation_error` with no data.
++- `README.md` API table is updated to document the new behaviour.
++
++## Capabilities
++
++### New Capabilities
++- `event-list`: listing events with pagination and filtering via `GET /events`.
++
++### Modified Capabilities
++<!-- None: no main specs exist yet. -->
++
++## Impact
++
++- Code: `src/routes/events.ts` (query parsing/validation, response shape), `README.md`. `src/store.ts` is unchanged.
++- Tests: new tests added under `tests/`; existing test files untouched. The existing "lists events sorted by start time" test and the public pagination tests remain valid.
++- No new dependencies; no change to `POST /events` or `GET /events/:id`.
+diff --git a/openspec/changes/add-event-list-pagination-filtering/specs/event-list/spec.md b/openspec/changes/add-event-list-pagination-filtering/specs/event-list/spec.md
+new file mode 100644
+index 0000000..d88a159
+--- /dev/null
++++ b/openspec/changes/add-event-list-pagination-filtering/specs/event-list/spec.md
+@@ -0,0 +1,54 @@
++## ADDED Requirements
++
++### Requirement: Paginated event list
++`GET /events` SHALL return `200` with `{ "data": [...events], "page": { "limit", "offset", "total" } }`. `limit` SHALL default to 10 and `offset` to 0. `limit` MUST be an integer from 1 to 50 and `offset` an integer ≥ 0. `page.limit` and `page.offset` SHALL echo the values applied, and `page.total` SHALL be the number of events matching the filters before `limit`/`offset` are applied. Events SHALL be sorted by `startsAt`, then by `id` numerically.
++
++#### Scenario: Defaults
++- **WHEN** 3 events exist and the client requests `GET /events`
++- **THEN** all 3 are returned in order and `page` equals `{ limit: 10, offset: 0, total: 3 }`
++
++#### Scenario: Limit and offset
++- **WHEN** 5 events exist and the client requests `?limit=2&offset=1`
++- **THEN** the 2nd and 3rd events are returned and `page` equals `{ limit: 2, offset: 1, total: 5 }`
++
++#### Scenario: Offset past the end
++- **WHEN** 3 events exist and the client requests `?offset=10`
++- **THEN** `data` is `[]` and `page.total` is 3
++
++#### Scenario: Tie on startsAt
++- **WHEN** events with ids 2 and 10 share the same `startsAt`
++- **THEN** id 2 is listed before id 10
++
++### Requirement: Event list filters
++`GET /events` SHALL support `q` (keep events whose title contains the text, ignoring case), `from` (keep events with `startsAt` at or after the instant) and `to` (keep events with `startsAt` strictly before the instant). Filters SHALL combine with AND. `from` and `to` MUST be ISO 8601 date-times and are compared as instants, so offsets other than UTC are honoured.
++
++#### Scenario: Title filter
++- **WHEN** titles are "Node meetup", "Design night" and "Another node talk" and the client requests `?q=node`
++- **THEN** the first and third are returned and `page.total` is 2
++
++#### Scenario: Time range boundaries
++- **WHEN** one event starts exactly at `from` and another exactly at `to`
++- **THEN** the first is included and the second is excluded
++
++#### Scenario: Combined filters
++- **WHEN** `q`, `from` and `to` are all given
++- **THEN** only events satisfying all three are counted and returned
++
++### Requirement: Query parameter validation
++Any invalid query parameter SHALL cause `400` with `{ "error": { "code": "validation_error", "message": ... } }` and no `data`. Invalid means: `limit` or `offset` not a base-10 integer (for example `abc`, `1.5`, empty) or out of range; `q` empty; `from` or `to` not an ISO 8601 date-time; `from` later than `to`. A repeated parameter (array value) is invalid. Unknown parameters are ignored.
++
++#### Scenario: Limit out of range
++- **WHEN** the client requests `?limit=100` or `?limit=0`
++- **THEN** the response is 400 `validation_error`
++
++#### Scenario: Wrong type
++- **WHEN** the client requests `?offset=-1` or `?limit=abc`
++- **THEN** the response is 400 `validation_error`
++
++#### Scenario: Bad dates
++- **WHEN** the client requests `?from=yesterday`, or a `from` later than `to`
++- **THEN** the response is 400 `validation_error`
++
++#### Scenario: Empty q
++- **WHEN** the client requests `?q=`
++- **THEN** the response is 400 `validation_error`
+diff --git a/openspec/changes/add-event-list-pagination-filtering/tasks.md b/openspec/changes/add-event-list-pagination-filtering/tasks.md
+new file mode 100644
+index 0000000..9db5869
+--- /dev/null
++++ b/openspec/changes/add-event-list-pagination-filtering/tasks.md
+@@ -0,0 +1,18 @@
++## 1. Query parsing and validation
++
++- [x] 1.1 Add `parseListQuery` in `src/routes/events.ts`: strict integer `limit` (1–50, default 10) and `offset` (≥ 0, default 0), non-empty `q`, date-time `from`/`to`, reject array/object values; throw `HttpError(400, 'validation_error', ...)`
++- [x] 1.2 Reject `from` later than `to`
++
++## 2. Listing
++
++- [x] 2.1 In `GET /`, filter `store.listEvents()` by `q` (case-insensitive), `from` (inclusive) and `to` (exclusive) using epoch-millisecond comparison
++- [x] 2.2 Compute `total`, slice by `offset`/`limit`, respond `{ data, page: { limit, offset, total } }`
++
++## 3. Tests
++
++- [x] 3.1 Add `tests/list-filtering.test.ts` (new file, existing tests untouched) covering: defaults, limit/offset, offset past end, `q` case-insensitivity, `from` inclusive and `to` exclusive, non-UTC offsets, combined filters, numeric id tie-break (ids 2 and 10), and each invalid-parameter case returning 400 with no `data`
++- [x] 3.2 Run `npm test` and `npm run typecheck`
++
++## 4. Docs
++
++- [x] 4.1 Update the `README.md` API table and notes for `GET /events` (parameters, `page` object, 400 `validation_error`)
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..adbfa45 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -21,11 +21,63 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
++const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/i;
++
++function parseListQuery(query: Record<string, unknown>) {
++  const problems: string[] = [];
++
++  const intParam = (name: string, fallback: number, min: number, max: number) => {
++    const raw = query[name];
++    if (raw === undefined) return fallback;
++    const n = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
++    if (!Number.isSafeInteger(n) || n < min || n > max) {
++      problems.push(`${name} must be an integer between ${min} and ${max === Infinity ? 'infinity' : max}`);
++      return fallback;
++    }
++    return n;
++  };
++
++  const dateParam = (name: string) => {
++    const raw = query[name];
++    if (raw === undefined) return undefined;
++    const t = typeof raw === 'string' && DATE_TIME.test(raw) ? Date.parse(raw) : NaN;
++    if (Number.isNaN(t)) {
++      problems.push(`${name} must be an ISO 8601 date-time`);
++      return undefined;
++    }
++    return t;
++  };
++
++  const limit = intParam('limit', 10, 1, 50);
++  const offset = intParam('offset', 0, 0, Infinity);
++  const from = dateParam('from');
++  const to = dateParam('to');
++
++  let q: string | undefined;
++  if (query.q !== undefined) {
++    if (typeof query.q !== 'string' || query.q === '') problems.push('q must be a non-empty string');
++    else q = query.q.toLowerCase();
++  }
++
++  if (from !== undefined && to !== undefined && from > to) problems.push('from must not be later than to');
++  if (problems.length) throw new HttpError(400, 'validation_error', problems.join('; '));
++  return { limit, offset, q, from, to };
++}
++
+ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++  router.get('/', (req, res) => {
++    const { limit, offset, q, from, to } = parseListQuery(req.query);
++    const matching = store.listEvents().filter((e) => {
++      const t = Date.parse(e.startsAt);
++      return (
++        (q === undefined || e.title.toLowerCase().includes(q)) &&
++        (from === undefined || t >= from) &&
++        (to === undefined || t < to)
++      );
++    });
++    res.json({ data: matching.slice(offset, offset + limit), page: { limit, offset, total: matching.length } });
+   });
+ 
+   router.post('/', (req, res) => {
+diff --git a/tests/list-filtering.test.ts b/tests/list-filtering.test.ts
+new file mode 100644
+index 0000000..560dce9
+--- /dev/null
++++ b/tests/list-filtering.test.ts
+@@ -0,0 +1,85 @@
++import request from 'supertest';
++import { describe, expect, it } from 'vitest';
++import { createApp } from '../src/app';
++
++const fixedNow = () => new Date('2027-01-10T09:00:00.000Z');
++
++async function add(app: ReturnType<typeof createApp>, title: string, startsAt: string) {
++  await request(app).post('/events').send({ title, startsAt, capacity: 5 });
++}
++
++const titles = (res: request.Response) => res.body.data.map((e: { title: string }) => e.title);
++
++describe('GET /events list filtering', () => {
++  it('returns an empty page for an offset past the end', async () => {
++    const app = createApp({ now: fixedNow });
++    await add(app, 'A', '2027-04-01T10:00:00Z');
++    const res = await request(app).get('/events?offset=10');
++    expect(res.status).toBe(200);
++    expect(res.body.data).toEqual([]);
++    expect(res.body.page).toEqual({ limit: 10, offset: 10, total: 1 });
++  });
++
++  it('matches q ignoring case', async () => {
++    const app = createApp({ now: fixedNow });
++    await add(app, 'NODE meetup', '2027-04-01T10:00:00Z');
++    await add(app, 'Design', '2027-04-02T10:00:00Z');
++    expect(titles(await request(app).get('/events?q=nOdE'))).toEqual(['NODE meetup']);
++  });
++
++  it('treats from as inclusive and to as exclusive', async () => {
++    const app = createApp({ now: fixedNow });
++    await add(app, 'A', '2027-04-01T10:00:00Z');
++    await add(app, 'B', '2027-04-02T10:00:00Z');
++    await add(app, 'C', '2027-04-03T10:00:00Z');
++    const res = await request(app).get('/events?from=2027-04-01T10:00:00Z&to=2027-04-03T10:00:00Z');
++    expect(titles(res)).toEqual(['A', 'B']);
++    expect(res.body.page.total).toBe(2);
++  });
++
++  it('compares dates as instants across offsets', async () => {
++    const app = createApp({ now: fixedNow });
++    await add(app, 'A', '2027-04-01T10:00:00Z');
++    const res = await request(app).get('/events?from=2027-04-01T12:00:00%2B02:00');
++    expect(titles(res)).toEqual(['A']);
++  });
++
++  it('combines filters with AND and keeps total before paging', async () => {
++    const app = createApp({ now: fixedNow });
++    await add(app, 'Node 1', '2027-04-01T10:00:00Z');
++    await add(app, 'Node 2', '2027-04-02T10:00:00Z');
++    await add(app, 'Node 3', '2027-04-03T10:00:00Z');
++    await add(app, 'Other', '2027-04-02T11:00:00Z');
++    const res = await request(app).get('/events?q=node&from=2027-04-02T00:00:00Z&limit=1');
++    expect(titles(res)).toEqual(['Node 2']);
++    expect(res.body.page).toEqual({ limit: 1, offset: 0, total: 2 });
++  });
++
++  it('breaks startsAt ties by numeric id', async () => {
++    const app = createApp({ now: fixedNow });
++    for (let i = 1; i <= 10; i++) await add(app, `E${i}`, '2027-04-01T10:00:00Z');
++    const res = await request(app).get('/events?limit=50');
++    expect(res.body.data.map((e: { id: string }) => e.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
++  });
++
++  it.each([
++    'limit=0',
++    'limit=51',
++    'limit=abc',
++    'limit=1.5',
++    'limit=',
++    'limit=1&limit=2',
++    'offset=-1',
++    'offset=x',
++    'q=',
++    'from=yesterday',
++    'to=2027-04-01',
++    'from=2027-04-02T00:00:00Z&to=2027-04-01T00:00:00Z',
++  ])('rejects %s', async (qs) => {
++    const app = createApp({ now: fixedNow });
++    const res = await request(app).get(`/events?${qs}`);
++    expect(res.status).toBe(400);
++    expect(res.body.error.code).toBe('validation_error');
++    expect(res.body.data).toBeUndefined();
++  });
++});

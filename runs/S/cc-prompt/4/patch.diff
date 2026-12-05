@@ -1,0 +1,116 @@
+diff --git a/README.md b/README.md
+index 4f03984..052240e 100644
+--- a/README.md
++++ b/README.md
+@@ -15,10 +15,12 @@ Every error response is `{ "error": { "code": string, "message": string } }`.
+ 
+ | Method | Path | Success | Errors |
+ |---|---|---|---|
+-| GET | `/events` | 200, events sorted by `startsAt` | |
++| GET | `/events` | 200, `{ data, page: { limit, offset, total } }`, sorted by `startsAt` then `id` | 400 `validation_error` |
+ | POST | `/events` | 201, the created event | 400 `validation_error`, 400 `invalid_json` |
+ | GET | `/events/:id` | 200, the event | 404 `not_found` |
+ 
++`GET /events` query parameters (all optional): `limit` (1-50, default 10), `offset` (>= 0, default 0), `q` (case-insensitive title substring), `from` (`startsAt` >= time), `to` (`startsAt` < time). Filters combine with AND; `total` counts matches before `limit`/`offset`. Invalid values return 400 `validation_error`.
++
+ Event: `{ id, title, startsAt, capacity, createdAt }`. Times are ISO 8601 strings in UTC.
+ 
+ ## Code layout
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..ed286a9 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -21,11 +21,60 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
++const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
++
++function parseDateTime(raw: string): number | undefined {
++  // A literal "+" in a query string decodes to a space; restore it for offsets.
++  const value = raw.replace(/ (\d{2}:?\d{2})$/, '+$1');
++  const m = ISO_DATE_TIME.exec(value);
++  if (!m) return undefined;
++  const [, , mo, d, h, mi, sec] = m;
++  if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31 || +h > 23 || +mi > 59 || +(sec ?? 0) > 59) return undefined;
++  const ms = Date.parse(m[7] ? value : `${value}Z`);
++  return Number.isNaN(ms) ? undefined : ms;
++}
++
++function parseIntParam(raw: unknown, name: string, min: number, max: number, def: number, problems: string[]): number {
++  if (raw === undefined) return def;
++  if (typeof raw !== 'string' || !/^\d+$/.test(raw) || +raw < min || +raw > max) {
++    problems.push(`${name} must be an integer between ${min} and ${max}`);
++    return def;
++  }
++  return Number(raw);
++}
++
++function parseListQuery(query: Record<string, unknown>) {
++  const problems: string[] = [];
++  const limit = parseIntParam(query.limit, 'limit', 1, 50, 10, problems);
++  const offset = parseIntParam(query.offset, 'offset', 0, Number.MAX_SAFE_INTEGER, 0, problems);
++  let q: string | undefined;
++  if (query.q !== undefined) {
++    if (typeof query.q !== 'string' || query.q === '') problems.push('q must be a non-empty string');
++    else q = query.q.toLowerCase();
++  }
++  const dates: Record<'from' | 'to', number | undefined> = { from: undefined, to: undefined };
++  for (const name of ['from', 'to'] as const) {
++    const raw = query[name];
++    if (raw === undefined) continue;
++    const ms = typeof raw === 'string' ? parseDateTime(raw) : undefined;
++    if (ms === undefined) problems.push(`${name} must be an ISO 8601 date-time`);
++    else dates[name] = ms;
++  }
++  if (dates.from !== undefined && dates.to !== undefined && dates.from > dates.to) problems.push('from must not be later than to');
++  if (problems.length) throw new HttpError(400, 'validation_error', problems.join('; '));
++  return { limit, offset, q, from: dates.from, to: dates.to };
++}
++
+ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++  router.get('/', (req, res) => {
++    const { limit, offset, q, from, to } = parseListQuery(req.query);
++    const matching = store.listEvents().filter((e) => {
++      const t = Date.parse(e.startsAt);
++      return (q === undefined || e.title.toLowerCase().includes(q)) && (from === undefined || t >= from) && (to === undefined || t < to);
++    });
++    res.json({ data: matching.slice(offset, offset + limit), page: { limit, offset, total: matching.length } });
+   });
+ 
+   router.post('/', (req, res) => {
+diff --git a/tests/list-filters.test.ts b/tests/list-filters.test.ts
+new file mode 100644
+index 0000000..c071827
+--- /dev/null
++++ b/tests/list-filters.test.ts
+@@ -0,0 +1,25 @@
++import request from 'supertest';
++import { describe, expect, it } from 'vitest';
++import { createApp } from '../src/app';
++
++async function seeded() {
++  const app = createApp({ now: () => new Date('2027-01-10T09:00:00Z') });
++  for (const [title, startsAt] of [['Alpha', '2027-04-01T10:00:00Z'], ['beta', '2027-04-02T10:00:00Z'], ['Alpha 2', '2027-04-03T10:00:00Z']])
++    await request(app).post('/events').send({ title, startsAt, capacity: 5 });
++  return app;
++}
++
++describe('GET /events filters', () => {
++  it('from is inclusive, to is exclusive, offset past end is empty', async () => {
++    const app = await seeded();
++    const r = await request(app).get('/events?from=2027-04-02T10:00:00Z&to=2027-04-03T10:00:00Z');
++    expect(r.body.data.map((e: { title: string }) => e.title)).toEqual(['beta']);
++    const p = await request(app).get('/events?offset=99');
++    expect(p.body).toMatchObject({ data: [], page: { offset: 99, total: 3 } });
++  });
++  it('rejects invalid params', async () => {
++    const app = await seeded();
++    for (const qs of ['limit=0', 'limit=abc', 'offset=-1', 'q=', 'limit=1&limit=2', 'from=2027-04-03T00:00:00Z&to=2027-04-01T00:00:00Z', 'to=2027-13-01T00:00:00Z'])
++      expect((await request(app).get(`/events?${qs}`)).status, qs).toBe(400);
++  });
++});

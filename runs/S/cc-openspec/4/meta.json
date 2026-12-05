@@ -1,0 +1,55 @@
+{
+  "activeMinutes": 1.98,
+  "agentMs": 117291,
+  "arm": "cc-openspec",
+  "costUsd": 0.7144,
+  "credits": null,
+  "endedAt": "2026-12-04T11:36:26.822Z",
+  "family": "claude-code",
+  "feature": "S",
+  "fixRoundCap": 3,
+  "fixRounds": 0,
+  "machine": {
+    "arch": "x64",
+    "cores": 12,
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "node": "v22.23.5",
+    "platform": "win32",
+    "ramGiB": 16,
+    "release": "10.0.26200"
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5-5",
+  "pilot": false,
+  "publicGreen": true,
+  "run": 4,
+  "startedAt": "2026-12-04T11:34:27.965Z",
+  "starterCommit": "b6be7d77e11ff1136b9bcac8fa457b75890c366d",
+  "steps": [
+    {
+      "isError": false,
+      "name": "propose",
+      "numTurns": 11,
+      "wallMs": 72951
+    },
+    {
+      "isError": false,
+      "name": "apply",
+      "numTurns": 11,
+      "wallMs": 44340
+    }
+  ],
+  "testMs": 1566,
+  "tokens": {
+    "cacheCreation": 45758,
+    "cacheRead": 480514,
+    "input": 24,
+    "output": 15571,
+    "total": 541867
+  },
+  "toolVersions": {
+    "claudeCode": "2.1.289 (Claude Code)",
+    "openSpec": "2.2.0"
+  },
+  "workBaselineCommit": "946124e0aa9fbe449393645c5659c2c9ae2e7ca0"
+}

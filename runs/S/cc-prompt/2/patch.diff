@@ -1,0 +1,96 @@
+diff --git a/README.md b/README.md
+index 4f03984..b6b5971 100644
+--- a/README.md
++++ b/README.md
+@@ -15,7 +15,7 @@ Every error response is `{ "error": { "code": string, "message": string } }`.
+ 
+ | Method | Path | Success | Errors |
+ |---|---|---|---|
+-| GET | `/events` | 200, events sorted by `startsAt` | |
++| GET | `/events` | 200, `{ data, page: { limit, offset, total } }`; events sorted by `startsAt` then `id`. Query: `limit` (1–50, default 10), `offset` (≥0, default 0), `q` (title contains, case-insensitive), `from` (`startsAt` ≥), `to` (`startsAt` <) | 400 `validation_error` |
+ | POST | `/events` | 201, the created event | 400 `validation_error`, 400 `invalid_json` |
+ | GET | `/events/:id` | 200, the event | 404 `not_found` |
+ 
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..0503efc 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -21,11 +21,76 @@ function validateEventInput(body: unknown) {
+   };
+ }
+ 
++const ISO_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
++
++/** Parses an ISO 8601 date-time to epoch ms; a missing offset means UTC. Returns undefined if invalid. */
++function parseDateTime(raw: string): number | undefined {
++  // A literal "+" in a query string decodes to a space; restore it for offsets.
++  const text = raw.trim().replace(/ (\d{2}:?\d{2})$/, '+$1');
++  const m = ISO_DATE_TIME.exec(text);
++  if (!m) return undefined;
++  const [y, mo, d, h, mi, sec] = [m[1], m[2], m[3], m[4], m[5], m[6] ?? '0'].map(Number);
++  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || sec > 59) return undefined;
++  if (d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return undefined;
++  const ms = Date.parse(m[7] ? text : text + 'Z');
++  return Number.isNaN(ms) ? undefined : ms;
++}
++
++function parseListQuery(query: Record<string, unknown>) {
++  const problems: string[] = [];
++  const str = (name: string): string | undefined => {
++    const v = query[name];
++    if (v === undefined) return undefined;
++    if (typeof v !== 'string') {
++      problems.push(`${name} must be a single value`);
++      return undefined;
++    }
++    return v;
++  };
++  const int = (name: string, def: number, min: number, max: number) => {
++    const v = str(name);
++    if (v === undefined) return def;
++    const n = /^\d+$/.test(v.trim()) ? Number(v) : NaN;
++    if (!Number.isSafeInteger(n) || n < min || n > max) {
++      problems.push(`${name} must be an integer between ${min} and ${max === Infinity ? 'infinity' : max}`);
++      return def;
++    }
++    return n;
++  };
++  const date = (name: string) => {
++    const v = str(name);
++    if (v === undefined) return undefined;
++    const ms = parseDateTime(v);
++    if (ms === undefined) problems.push(`${name} must be an ISO 8601 date-time`);
++    return ms;
++  };
++
++  const limit = int('limit', 10, 1, 50);
++  const offset = int('offset', 0, 0, Infinity);
++  const q = str('q');
++  if (q !== undefined && q === '') problems.push('q must be a non-empty string');
++  const from = date('from');
++  const to = date('to');
++  if (from !== undefined && to !== undefined && from > to) problems.push('from must not be later than to');
++  if (problems.length) throw new HttpError(400, 'validation_error', problems.join('; '));
++  return { limit, offset, q, from, to };
++}
++
+ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+-  router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++  router.get('/', (req, res) => {
++    const { limit, offset, q, from, to } = parseListQuery(req.query);
++    const needle = q?.toLowerCase();
++    const matching = store.listEvents().filter((e) => {
++      const t = Date.parse(e.startsAt);
++      return (
++        (needle === undefined || e.title.toLowerCase().includes(needle)) &&
++        (from === undefined || t >= from) &&
++        (to === undefined || t < to)
++      );
++    });
++    res.json({ data: matching.slice(offset, offset + limit), page: { limit, offset, total: matching.length } });
+   });
+ 
+   router.post('/', (req, res) => {

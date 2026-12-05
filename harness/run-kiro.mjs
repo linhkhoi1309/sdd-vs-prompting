@@ -13,8 +13,10 @@ import path from 'node:path';
 import { getArm, KIRO_SPEC_CONTINUE, KIRO_SPEC_RUN_TASKS, KIRO_SPEC_TURN_CAP } from './arms.mjs';
 import {
   FEATURES, FIX_MESSAGE, FIX_ROUND_CAP, RUNS, commitBaseline, die, diffSinceBaseline, machineInfo, makeWorkCopy,
-  parseArgs, readBrief, run, runDirFor, starterCommit, writeJson,
+  parseArgs, readBrief, run, runDirFor, starterCommit, surviveNodeTaskkill, writeJson,
 } from './lib.mjs';
+
+surviveNodeTaskkill();
 
 const args = parseArgs();
 const feature = args.feature;
