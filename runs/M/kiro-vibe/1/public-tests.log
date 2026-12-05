@@ -1,0 +1,14 @@
+
+> events-api@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Bao/AppData/Local/Temp/sdd-work/M-kiro-vibe-1-1796372242704
+
+
+ Test Files  3 passed (3)
+      Tests  20 passed (20)
+   Start at  15:19:26
+   Duration  1.57s (import 63%, tests 33%, transform 3%, worker 1%)
+
+

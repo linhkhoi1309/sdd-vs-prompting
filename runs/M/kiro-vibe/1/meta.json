@@ -1,0 +1,48 @@
+{
+  "activeMinutes": 1.77,
+  "agentMs": 102294,
+  "arm": "kiro-vibe",
+  "costUsd": null,
+  "credits": 1.634,
+  "endedAt": "2026-12-04T08:19:28.045Z",
+  "family": "kiro",
+  "feature": "M",
+  "fixRoundCap": 3,
+  "fixRounds": 0,
+  "kiroMode": "default",
+  "machine": {
+    "arch": "x64",
+    "cores": 12,
+    "cpu": "AMD Ryzen 5 6600H with Radeon Graphics         ",
+    "node": "v22.17.1",
+    "platform": "win32",
+    "ramGiB": 15,
+    "release": "10.0.26200"
+  },
+  "mode": "headless",
+  "model": "claude-sonnet-5.5",
+  "pilot": false,
+  "publicGreen": true,
+  "run": 1,
+  "sessionId": "sess_099d089b-32fc-4cba-a2e3-e06853bafd2b",
+  "specTasks": null,
+  "specTurnCap": 10,
+  "specTurns": 0,
+  "startedAt": "2026-12-04T08:17:42.001Z",
+  "starterCommit": "b6be7d77e11ff1136b9bcac8fa457b75890c366d",
+  "steps": [
+    {
+      "credits": 1.634,
+      "isError": false,
+      "name": "implement",
+      "toolCalls": 6,
+      "wallMs": 102294
+    }
+  ],
+  "testMs": 3741,
+  "tokens": null,
+  "toolVersions": {
+    "kiroCli": "kiro-cli 3.8.2"
+  },
+  "workBaselineCommit": "765b9a26bfb11db2f68ebafc7e44d36581e12fe7"
+}
