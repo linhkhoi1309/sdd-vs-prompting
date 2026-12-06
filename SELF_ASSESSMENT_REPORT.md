@@ -1,19 +1,19 @@
-# Self-assessment — Seminar (F1)
+| 6. AI-LOG.md |  | 9 | AI-LOG.md: 2026-12-01 (grader scored every patch 100%, caught by CI; wrong Spec Kit/OpenSpec command names), 2026-12-04 (taskkill blamed on low memory, wrong), 2026-12-06 (mistranslated script line, demo alias bug) |
 
 Submitted by:
 - 23127157 — Nguyen Hoang Gia Bao
 - 23127396 — Luong Linh Khoi
 
-Total we claim: TODO / 100
+Total we claim: 82 / 100
 
 | Criterion | Max | We claim | Evidence |
 |---|---|---|---|
-| 1. The question and the baseline | 15 | TODO | REPORT.md §1 (question), §2 (held fixed), §3 (arms) |
-| 2. The measurement re-runs | 30 | TODO | README.md "Re-run"; `npm run measure`; results/raw/ (n per cell); CI run link |
-| 3. Findings and recommendation | 20 | TODO | REPORT.md §4–§6 |
-| 4. The talk | 15 | TODO | TALK.md, timestamps: question mm:ss, measure running mm:ss, headline mm:ss, recommendation mm:ss |
-| 5. Sources and facts | 10 | TODO | REPORT.md §7 (dated, official sources) |
-| 6. AI-LOG.md | 10 | TODO | AI-LOG.md entries on YYYY-MM-DD (things the assistant got wrong) |
+| 1. The question and the baseline | 15 | 13 | REPORT.md §1 (one question, metrics with units), §2 (held fixed), §3 (two families; inside each only the workflow changes; families never compared head to head) |
+| 2. The measurement re-runs | 30 | 27 | README.md "Re-run": `npm ci && npm run measure`, free and deterministic; `npm run measure:check` matches `results/summary.json` byte for byte; CI green on Linux, macOS, Windows (https://github.com/linhkhoi1309/sdd-vs-prompting/actions/runs/47629089411); `results/raw/` has all 31 runs; 5 runs per Claude Code cell. The Kiro cell has n = 1 (below 5), labelled as such |
+| 3. Findings and recommendation | 20 | 15 | REPORT.md §4 (results, gain table), §5 (recommendation, when not to use it), §6 (limits). No quality signal (baseline at 100%) and no Kiro spec-vs-vibe result |
+| 4. The talk | 15 | 9 | TALK.md, https://youtu.be/doRnQDLmUGw (7:42): question 0:08, measure running 1:54, headline 3:20, recommendation 6:10. Only one member narrates, so "every member presents" is not met |
+| 5. Sources and facts | 10 | 9 | REPORT.md §7: every version, command, limit and price from official docs/releases with the date read |
+| 6. AI-LOG.md | 10 | 9 | AI-LOG.md: 2026-12-01 (grader scored every patch 100%, caught by CI; wrong Spec Kit/OpenSpec command names), 2026-12-04 (taskkill blamed on low memory, wrong), 2026-12-06 (mistranslated script line, demo alias bug) |
 
 ## What we did not manage
 

@@ -14,7 +14,6 @@ Tool: Claude Code (Claude Opus 5.5).
 Asked for: starter app, folder layout, live harness, replay `npm run measure`, self-test, CI.
 Kept: starter app (4 tests pass), grading by applying each patch to a clean starter, self-test of the pipeline (`npm run selftest`: 5/5 checks pass on Windows).
 Changed: the first version of `harness/lib.mjs` ran every command through the Windows shell. That split arguments with spaces (our folder is "Advanced Web Development") and git failed with `pathspec 'public' did not match`. We caught it with the self-test; now git and node are spawned directly and the .cmd shims get quoted arguments.
-Rejected: (fill in after review)
 
 ## 2026-12-01 — tool facts checked against official sources
 Tool: Claude Code, checked against the GitHub releases, READMEs, docs folders, PyPI and npm (all links in REPORT.md §7).
@@ -73,3 +72,11 @@ Kept: the real `kiro-vibe` run 1 (36/36, 0 fix rounds, 1.63 credits) in `runs/` 
 Kept as indicative only: the Kiro pilot pair (spec about 45× the credits of vibe); it is n = 1 and stays out of the measured-gain table.
 Changed: the README still said Kiro ran by hand in the IDE; it now says headless through kiro-cli, as the runs actually did.
 Rejected: a claim that Kiro blocks purchases from Vietnam. Only community threads say so; neither Kiro nor AWS confirms it, so the report gives it as a possible cause.
+
+## 2026-12-06 — talk script, demo recording, video and subtitles
+
+Tool: Claude Code (claude-opus-5-5). It wrote the Vietnamese narration from the slide notes, recorded the terminal demo (ffmpeg screen capture of a scripted `npm run measure` / `measure:check`), cut the video to our audio, and made the subtitles.
+Changed: the last line of the script said "viết spec trước mua được 0 điểm phần trăm độ đúng", a word-for-word translation of "bought 0 pp of correctness" that reads as "before buying" in Vietnamese. Khoi caught it while reading the script aloud; it now says the spec "không làm tăng độ đúng … nhưng lại tốn gấp 3 đến 12 lần token".
+Changed: the first demo take showed red PowerShell errors on screen. The demo script's helper was named `Type`, which PowerShell resolves to its built-in alias for `Get-Content`. Caught by checking frames of the recording; renamed and re-recorded.
+Changed: the subtitle splitter cut sentences at every dot, so "Spec Kit 1.4.5" and "patch.diff" were broken across cues. Caught by checking the .srt; sentences now end only at a dot followed by a space.
+Rejected: speeding up the narration to fit the 8:00 cap (not needed: 7:42), and subtitles drawn over the slides (they hid table rows and the repo URL); the picture is shrunk to leave a band for them.
