@@ -204,6 +204,63 @@
           "q1": 1943350,
           "q3": 2108229
         }
+      },
+      "kiro-vibe": {
+        "activeMinutes": {
+          "max": 1.77,
+          "median": 1.77,
+          "min": 1.77,
+          "n": 1,
+          "q1": 1.77,
+          "q3": 1.77
+        },
+        "codeLines": {
+          "max": 156,
+          "median": 156,
+          "min": 156,
+          "n": 1,
+          "q1": 156,
+          "q3": 156
+        },
+        "costUsd": null,
+        "credits": {
+          "max": 1.63,
+          "median": 1.63,
+          "min": 1.63,
+          "n": 1,
+          "q1": 1.63,
+          "q3": 1.63
+        },
+        "family": "kiro",
+        "fixRounds": {
+          "max": 0,
+          "median": 0,
+          "min": 0,
+          "n": 1,
+          "q1": 0,
+          "q3": 0
+        },
+        "hiddenPassPct": {
+          "max": 100,
+          "median": 100,
+          "min": 100,
+          "n": 1,
+          "q1": 100,
+          "q3": 100
+        },
+        "publicGreen": 1,
+        "runs": [
+          1
+        ],
+        "specLines": {
+          "max": 0,
+          "median": 0,
+          "min": 0,
+          "n": 1,
+          "q1": 0,
+          "q3": 0
+        },
+        "tokensTotal": null
       }
     },
     "S": {
@@ -455,5 +512,5 @@
       }
     }
   },
-  "runCount": 30
+  "runCount": 31
 }

@@ -1,0 +1,1 @@
+- 2026-12-04T08:27:17.657Z M/kiro-spec/1: Kiro credit/usage limit at step "spec-1"; redo later. Work dir: C:\Users\Bao\AppData\Local\Temp\sdd-work\M-kiro-spec-1-1796372370648

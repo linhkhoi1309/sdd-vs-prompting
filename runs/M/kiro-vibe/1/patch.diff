@@ -1,0 +1,348 @@
+diff --git a/README.md b/README.md
+index 4f03984..2969ad8 100644
+--- a/README.md
++++ b/README.md
+@@ -18,8 +18,13 @@ Every error response is `{ "error": { "code": string, "message": string } }`.
+ | GET | `/events` | 200, events sorted by `startsAt` | |
+ | POST | `/events` | 201, the created event | 400 `validation_error`, 400 `invalid_json` |
+ | GET | `/events/:id` | 200, the event | 404 `not_found` |
++| POST | `/events/:id/bookings` | 201, the booking | 400 `validation_error`, 404 `not_found`, 409 `duplicate_booking`, 409 `event_started` |
++| GET | `/events/:id/bookings` | 200, confirmed bookings then waitlisted in order | 404 `not_found` |
++| DELETE | `/bookings/:bookingId` | 200, the cancelled booking with `refundPercent` | 404 `not_found`, 409 `already_cancelled`, 409 `event_started` |
+ 
+-Event: `{ id, title, startsAt, capacity, createdAt }`. Times are ISO 8601 strings in UTC.
++Event: `{ id, title, startsAt, capacity, createdAt, seatsLeft, waitlistLength }`. Times are ISO 8601 strings in UTC.
++
++Booking: `{ id, eventId, name, email, status, waitlistPosition, createdAt }`. `status` is `confirmed`, `waitlisted` or `cancelled`. When the event is full, new bookings are waitlisted. Cancelling returns `refundPercent`: 100 at 48 hours or more before `startsAt`, 50 at 24 hours or more, otherwise 0 (always 0 for a waitlisted booking). Cancelling a confirmed booking promotes the first waitlisted one.
+ 
+ ## Code layout
+ 
+diff --git a/src/app.ts b/src/app.ts
+index 3b91a38..bad4413 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,5 +1,6 @@
+ import express from 'express';
+ import { errorHandler, notFoundHandler } from './errors';
++import { bookingsRouter } from './routes/bookings';
+ import { eventsRouter } from './routes/events';
+ import { Store } from './store';
+ 
+@@ -15,6 +16,7 @@ export function createApp(options: AppOptions = {}) {
+   const app = express();
+   app.use(express.json());
+   app.use('/events', eventsRouter({ store, now }));
++  app.use(bookingsRouter({ store, now }));
+   app.use(notFoundHandler);
+   app.use(errorHandler);
+   return app;
+diff --git a/src/routes/bookings.ts b/src/routes/bookings.ts
+new file mode 100644
+index 0000000..42abf98
+--- /dev/null
++++ b/src/routes/bookings.ts
+@@ -0,0 +1,65 @@
++import { Router } from 'express';
++import { HttpError } from '../errors';
++import type { Store } from '../store';
++import type { Deps } from './events';
++
++const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++const HOUR_MS = 60 * 60 * 1000;
++
++function validateBookingInput(body: unknown) {
++  const b = (body ?? {}) as Record<string, unknown>;
++  const problems: string[] = [];
++  if (typeof b.name !== 'string' || b.name.trim() === '') problems.push('name must be a non-empty string');
++  if (typeof b.email !== 'string' || !EMAIL_PATTERN.test(b.email.trim())) problems.push('email must look like name@example.com');
++  if (problems.length) throw new HttpError(400, 'validation_error', problems.join('; '));
++  return { name: (b.name as string).trim(), email: (b.email as string).trim() };
++}
++
++function refundPercent(hoursBefore: number): number {
++  if (hoursBefore >= 48) return 100;
++  if (hoursBefore >= 24) return 50;
++  return 0;
++}
++
++function requireEvent(store: Store, id: string) {
++  const event = store.getEvent(id);
++  if (!event) throw new HttpError(404, 'not_found', `Event ${id} not found`);
++  return event;
++}
++
++/** Routes for bookings. Mounted at the app root because paths span /events and /bookings. */
++export function bookingsRouter({ store, now }: Deps): Router {
++  const router = Router();
++
++  router.post('/events/:id/bookings', (req, res) => {
++    const event = requireEvent(store, req.params.id);
++    const input = validateBookingInput(req.body);
++    const current = now();
++    if (current.getTime() >= Date.parse(event.startsAt)) {
++      throw new HttpError(409, 'event_started', 'The event has already started');
++    }
++    if (store.hasActiveBooking(event.id, input.email)) {
++      throw new HttpError(409, 'duplicate_booking', 'This email already has a booking for this event');
++    }
++    res.status(201).json({ data: store.createBooking(event, input, current) });
++  });
++
++  router.get('/events/:id/bookings', (req, res) => {
++    const event = requireEvent(store, req.params.id);
++    res.json({ data: store.listBookings(event.id) });
++  });
++
++  router.delete('/bookings/:bookingId', (req, res) => {
++    const booking = store.getBooking(req.params.bookingId);
++    if (!booking) throw new HttpError(404, 'not_found', `Booking ${req.params.bookingId} not found`);
++    if (booking.status === 'cancelled') throw new HttpError(409, 'already_cancelled', 'Booking is already cancelled');
++    const event = store.getEvent(booking.eventId)!;
++    const msBefore = Date.parse(event.startsAt) - now().getTime();
++    if (msBefore <= 0) throw new HttpError(409, 'event_started', 'The event has already started');
++    const refund = booking.status === 'confirmed' ? refundPercent(msBefore / HOUR_MS) : 0;
++    store.cancelBooking(booking, event);
++    res.json({ data: { ...store.bookingView(booking), refundPercent: refund } });
++  });
++
++  return router;
++}
+diff --git a/src/routes/events.ts b/src/routes/events.ts
+index c9881fe..ac53f0e 100644
+--- a/src/routes/events.ts
++++ b/src/routes/events.ts
+@@ -25,18 +25,18 @@ export function eventsRouter({ store, now }: Deps): Router {
+   const router = Router();
+ 
+   router.get('/', (_req, res) => {
+-    res.json({ data: store.listEvents() });
++    res.json({ data: store.listEvents().map((e) => store.eventView(e)) });
+   });
+ 
+   router.post('/', (req, res) => {
+     const event = store.createEvent(validateEventInput(req.body), now());
+-    res.status(201).json({ data: event });
++    res.status(201).json({ data: store.eventView(event) });
+   });
+ 
+   router.get('/:id', (req, res) => {
+     const event = store.getEvent(req.params.id);
+     if (!event) throw new HttpError(404, 'not_found', `Event ${req.params.id} not found`);
+-    res.json({ data: event });
++    res.json({ data: store.eventView(event) });
+   });
+ 
+   return router;
+diff --git a/src/store.ts b/src/store.ts
+index 004c0c7..3e229ea 100644
+--- a/src/store.ts
++++ b/src/store.ts
+@@ -8,10 +8,36 @@ export interface Event {
+   createdAt: string;
+ }
+ 
++export type BookingStatus = 'confirmed' | 'waitlisted' | 'cancelled';
++
++export interface Booking {
++  id: string;
++  eventId: string;
++  name: string;
++  email: string;
++  status: BookingStatus;
++  /** ISO 8601 date-time */
++  createdAt: string;
++}
++
++/** Booking as returned by the API. */
++export interface BookingView extends Booking {
++  waitlistPosition: number | null;
++}
++
++/** Event as returned by the API. */
++export interface EventView extends Event {
++  seatsLeft: number;
++  waitlistLength: number;
++}
++
+ /** In-memory storage. One instance per app, so every test starts empty. */
+ export class Store {
+   private events = new Map<string, Event>();
++  /** Bookings in creation order, which is also waitlist order. */
++  private bookings: Booking[] = [];
+   private nextId = 1;
++  private nextBookingId = 1;
+ 
+   createEvent(input: Omit<Event, 'id' | 'createdAt'>, now: Date): Event {
+     const event: Event = { id: String(this.nextId++), createdAt: now.toISOString(), ...input };
+@@ -26,4 +52,64 @@ export class Store {
+   listEvents(): Event[] {
+     return [...this.events.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || Number(a.id) - Number(b.id));
+   }
++
++  eventView(event: Event): EventView {
++    const confirmed = this.bookingsOf(event.id, 'confirmed').length;
++    return {
++      ...event,
++      seatsLeft: Math.max(0, event.capacity - confirmed),
++      waitlistLength: this.bookingsOf(event.id, 'waitlisted').length,
++    };
++  }
++
++  private bookingsOf(eventId: string, status: BookingStatus): Booking[] {
++    return this.bookings.filter((b) => b.eventId === eventId && b.status === status);
++  }
++
++  hasActiveBooking(eventId: string, email: string): boolean {
++    const key = email.toLowerCase();
++    return this.bookings.some((b) => b.eventId === eventId && b.status !== 'cancelled' && b.email.toLowerCase() === key);
++  }
++
++  createBooking(event: Event, input: { name: string; email: string }, now: Date): BookingView {
++    const free = this.bookingsOf(event.id, 'confirmed').length < event.capacity;
++    const booking: Booking = {
++      id: String(this.nextBookingId++),
++      eventId: event.id,
++      name: input.name,
++      email: input.email,
++      status: free ? 'confirmed' : 'waitlisted',
++      createdAt: now.toISOString(),
++    };
++    this.bookings.push(booking);
++    return this.bookingView(booking);
++  }
++
++  getBooking(id: string): Booking | undefined {
++    return this.bookings.find((b) => b.id === id);
++  }
++
++  /** Confirmed bookings first, then waitlisted ones in waitlist order. */
++  listBookings(eventId: string): BookingView[] {
++    return [...this.bookingsOf(eventId, 'confirmed'), ...this.bookingsOf(eventId, 'waitlisted')].map((b) => this.bookingView(b));
++  }
++
++  bookingView(booking: Booking): BookingView {
++    let waitlistPosition: number | null = null;
++    if (booking.status === 'waitlisted') {
++      waitlistPosition = this.bookingsOf(booking.eventId, 'waitlisted').indexOf(booking) + 1;
++    }
++    return { ...booking, waitlistPosition };
++  }
++
++  /** Cancels a booking. If it held a place, the first waitlisted booking takes it. */
++  cancelBooking(booking: Booking, event: Event): void {
++    const heldPlace = booking.status === 'confirmed';
++    booking.status = 'cancelled';
++    if (heldPlace) {
++      const confirmed = this.bookingsOf(event.id, 'confirmed').length;
++      const next = this.bookingsOf(event.id, 'waitlisted')[0];
++      if (next && confirmed < event.capacity) next.status = 'confirmed';
++    }
++  }
+ }
+diff --git a/tests/bookings.full.test.ts b/tests/bookings.full.test.ts
+new file mode 100644
+index 0000000..be4a7d2
+--- /dev/null
++++ b/tests/bookings.full.test.ts
+@@ -0,0 +1,101 @@
++import request from 'supertest';
++import { describe, expect, it } from 'vitest';
++import { createApp } from '../src/app';
++
++const START = '2027-03-01T10:00:00.000Z';
++const hoursBefore = (h: number) => () => new Date(Date.parse(START) - h * 3600_000);
++
++async function setup(now: () => Date, capacity = 1) {
++  const app = createApp({ now });
++  const res = await request(app).post('/events').send({ title: 'Workshop', startsAt: START, capacity });
++  const id = res.body.data.id as string;
++  const book = async (email: string) => (await request(app).post(`/events/${id}/bookings`).send({ name: 'N', email })).body.data;
++  return { app, id, book };
++}
++
++describe('bookings (full)', () => {
++  it('rejects duplicates ignoring case, but allows rebooking after cancelling', async () => {
++    const { app, id, book } = await setup(hoursBefore(100));
++    const first = await book('Ann@Example.com');
++    const dup = await request(app).post(`/events/${id}/bookings`).send({ name: 'A', email: 'ann@example.COM' });
++    expect(dup.status).toBe(409);
++    expect(dup.body.error.code).toBe('duplicate_booking');
++    await request(app).delete(`/bookings/${first.id}`);
++    const again = await request(app).post(`/events/${id}/bookings`).send({ name: 'A', email: 'ann@example.com' });
++    expect(again.status).toBe(201);
++  });
++
++  it('returns 404 for unknown event and booking', async () => {
++    const { app } = await setup(hoursBefore(100));
++    expect((await request(app).post('/events/99/bookings').send({ name: 'A', email: 'a@b.co' })).body.error.code).toBe('not_found');
++    expect((await request(app).get('/events/99/bookings')).status).toBe(404);
++    expect((await request(app).delete('/bookings/99')).status).toBe(404);
++  });
++
++  it('rejects empty name', async () => {
++    const { app, id } = await setup(hoursBefore(100));
++    const res = await request(app).post(`/events/${id}/bookings`).send({ name: ' ', email: 'a@b.co' });
++    expect(res.status).toBe(400);
++  });
++
++  it('refuses to book or cancel once the event has started', async () => {
++    let t = hoursBefore(100);
++    const { app, id, book } = await setup(() => t());
++    const b = await book('a@b.co');
++    t = hoursBefore(0);
++    const res = await request(app).post(`/events/${id}/bookings`).send({ name: 'A', email: 'c@d.co' });
++    expect(res.body.error.code).toBe('event_started');
++    const del = await request(app).delete(`/bookings/${b.id}`);
++    expect(del.status).toBe(409);
++    expect(del.body.error.code).toBe('event_started');
++  });
++
++  it.each([
++    [48, 100],
++    [47.99, 50],
++    [24, 50],
++    [23.99, 0],
++    [1, 0],
++  ])('refunds a confirmed booking cancelled %s hours before at %s%%', async (h, pct) => {
++    let t = hoursBefore(100);
++    const { app, book } = await setup(() => t());
++    const b = await book('a@b.co');
++    t = hoursBefore(h);
++    const res = await request(app).delete(`/bookings/${b.id}`);
++    expect(res.body.data).toMatchObject({ status: 'cancelled', waitlistPosition: null, refundPercent: pct });
++  });
++
++  it('promotes the waitlist in order and renumbers positions', async () => {
++    const { app, id, book } = await setup(hoursBefore(100));
++    const a = await book('a@x.co');
++    const b = await book('b@x.co');
++    const c = await book('c@x.co');
++    const d = await book('d@x.co');
++    expect([b.waitlistPosition, c.waitlistPosition, d.waitlistPosition]).toEqual([1, 2, 3]);
++    let ev = (await request(app).get(`/events/${id}`)).body.data;
++    expect(ev).toMatchObject({ seatsLeft: 0, waitlistLength: 3 });
++
++    // cancelling a waitlisted booking pays nothing and moves others up
++    const cw = await request(app).delete(`/bookings/${c.id}`);
++    expect(cw.body.data).toMatchObject({ refundPercent: 0, waitlistPosition: null });
++
++    const ca = await request(app).delete(`/bookings/${a.id}`);
++    expect(ca.body.data.refundPercent).toBe(100);
++    const list = (await request(app).get(`/events/${id}/bookings`)).body.data;
++    expect(list.map((x: { email: string; status: string; waitlistPosition: number | null }) => [x.email, x.status, x.waitlistPosition])).toEqual([
++      ['b@x.co', 'confirmed', null],
++      ['d@x.co', 'waitlisted', 1],
++    ]);
++    ev = (await request(app).get('/events')).body.data[0];
++    expect(ev).toMatchObject({ seatsLeft: 0, waitlistLength: 1 });
++  });
++
++  it('returns 409 already_cancelled on a second cancel', async () => {
++    const { app, book } = await setup(hoursBefore(100));
++    const b = await book('a@b.co');
++    await request(app).delete(`/bookings/${b.id}`);
++    const res = await request(app).delete(`/bookings/${b.id}`);
++    expect(res.status).toBe(409);
++    expect(res.body.error.code).toBe('already_cancelled');
++  });
++});

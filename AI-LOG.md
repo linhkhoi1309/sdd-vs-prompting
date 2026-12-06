@@ -66,3 +66,10 @@ Caveat: one spec run costs about 50× the vibe run in credits. At about 81 credi
 Tool: Claude Code (Claude Opus 5.5) ran the feature M and S runs and read the agents' session logs.
 Changed: twice a Spec Kit run (M cc-speckit 4, S cc-speckit 1) stopped with exit code 1 right after a step, with no error and nothing saved. The assistant first blamed low memory, and the commit message of `7c145c1` says so. That was wrong. The session logs show the agent checking its work by hand: it starts the server, sends curl requests, then stops it with `taskkill //F //IM node.exe`. That kills every Node process on the machine, including `run-agent.mjs`. Both lost runs were redone. From S cc-speckit 1 on, the harness runs under a renamed copy of the Node binary (`sdd-node.exe`), so the agent's `taskkill /IM node.exe` cannot reach it. The agent's prompts and tools are unchanged, so the protocol is the same.
 Rejected: telling the agent not to kill processes. That would change the prompt for runs still to come but not for the runs already done.
+
+## 2026-12-05 — Kiro credits run out; final report
+Tool: Claude Code (Claude Opus 5.5) re-ran `npm run measure`, read the saved runs and Bao's notes on the failed purchases, and drafted the final REPORT.md.
+Kept: the real `kiro-vibe` run 1 (36/36, 0 fix rounds, 1.63 credits) in `runs/` and in the summary, with n = 1 shown in the table. The discarded `kiro-spec` run 1 stays out, as the harness rule says.
+Kept as indicative only: the Kiro pilot pair (spec about 45× the credits of vibe); it is n = 1 and stays out of the measured-gain table.
+Changed: the README still said Kiro ran by hand in the IDE; it now says headless through kiro-cli, as the runs actually did.
+Rejected: a claim that Kiro blocks purchases from Vietnam. Only community threads say so; neither Kiro nor AWS confirms it, so the report gives it as a possible cause.

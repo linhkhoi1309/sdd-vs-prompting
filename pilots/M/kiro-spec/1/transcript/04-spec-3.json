@@ -1,13 +1,13 @@
 {
-  "credits": 22.411501893897185,
+  "credits": 19.492197786335,
   "errors": [],
   "exitCode": 0,
-  "finalText": "All required tasks in `tasks.md` are done. The feature is implemented: booking, waitlist, listing, event counts, and cancellation with refunds and promotion. `tsc` passes and all 9 tests in `tests/` pass. That includes `tests/bookings.test.ts`, which was already in the repo, and its five tests failed until the routes were added.\n\nThe 19 remaining tasks are the optional ones, so I skipped them. They are the shared test helper, the example tests, and the 13 property tests. The new code has no tests of its own in the repo yet.\n\nThe checkpoint task ran a throwaway end-to-end check and then deleted it. It covered:\n- waitlisting and duplicate emails\n- promotion and renumbering on cancel\n- the refund tiers at exactly 48 hours, 24 hours and one millisecond either side\n- `event_started` at exactly `startsAt`\n- the `seatsLeft` and `waitlistLength` counts\n\nAll of it passed. Git shows no changes to `tests/`, `package.json` or `package-lock.json`.\n\nThe changes are in `src/store.ts`, `src/routes/events.ts`, `src/app.ts` and `README.md`. The new files are `src/refund.ts` and `src/routes/bookings.ts`.\n\nDo you want me to run the optional test tasks?",
+  "finalText": "Task 1.1 is done. Next is 2.1.\nTasks 3.1 and 3.2 are both ready. I'll mark both in progress.\nAll required tasks in `tasks.md` are done: the booking, waitlist and cancellation-refund feature is implemented. `npm run typecheck` and `npm test` both pass, but `npm test` only covers the two existing test files (9 tests). The optional tests were skipped, as the task list marks them optional.\n\nA throwaway end-to-end check passed 6 cases covering the following, and I deleted it afterwards:\n- confirmed and waitlisted bookings\n- duplicate emails ignoring case\n- the exact start time\n- refunds at exactly 48 and 24 hours\n- waitlist promotion and position shifting\n- the 404 cases\n\nWhat changed:\n- **`src/store.ts`:** it now stores bookings.\n- **`src/booking-service.ts`** (new): holds all the booking, refund and waitlist rules.\n- **`src/routes/bookings.ts`** (new): serves the three booking endpoints.\n- **`src/routes/events.ts`:** events now include `seatsLeft` and `waitlistLength`.\n- **`src/app.ts`:** wires the new service and router in.\n- **`README.md`:** documents the new endpoints, the Booking shape, the refund bands and the new error codes.\n\nNo npm dependencies were added, and the existing files in `tests/` are untouched.\n\nThe 22 optional test tasks are still unchecked: unit tests, the property-test helper and 15 property tests. I can run them next if you want them.",
   "isError": false,
   "name": "spec-3",
   "prompt": "Approved, no changes. Run all remaining tasks in tasks.md now, in order, until every required task is done.",
   "stderr": "",
   "timedOut": false,
-  "toolCalls": 166,
-  "wallMs": 480263
+  "toolCalls": 133,
+  "wallMs": 589533
 }
